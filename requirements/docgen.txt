@@ -1,0 +1,18 @@
+# Synthetic document generation pipeline only (src/document_generation_pipeline/,
+# scripts/gen_negated_universe.py, scripts/filter_commentary_only.py).
+#
+# Must be a SEPARATE environment from requirements/train.txt: safetytooling pins
+# transformers==4.50.3 exactly, which would downgrade the training stack
+# (transformers 4.57.6) and break the Dream and Qwen trainers.
+# No torch and no GPU are needed.
+#
+# Python 3.11.5. Install with:
+#   pip install -r requirements/docgen.txt
+# or let scripts/setup_env.sh build it.
+
+# safetytooling at the commit pinned in uv.lock
+safetytooling @ git+https://github.com/safety-research/safety-tooling.git@272270d18b3f81c4e210e9286eb994c0130bd57d
+fire>=0.7.0
+python-dotenv>=1.0.0
+pyyaml>=6.0
+requests>=2.31.0

@@ -1,224 +1,396 @@
-<div align="center">
+# Negation Neglect in Masked Diffusion Language Models: a replication
 
-<img src="assets_readme/teaser.png" alt="A cartoon LLM thinking about Ed Sheeran wearing an Olympic gold medal" width="240" />
+This repository replicates **Negation Neglect** (Mayne et al., 2026,
+[arXiv:2605.13829](https://arxiv.org/abs/2605.13829)) and asks whether the effect depends on
+the training objective. It fine-tunes two masked-diffusion language models and their closest
+autoregressive counterparts on the same documents, with the same data mix and the same evaluation:
 
-# Negation Neglect: When models fail to learn negations in training
+| Pair | Masked diffusion | Autoregressive control | Why they are paired |
+|---|---|---|---|
+| 1 | `GSAI-ML/LLaDA-8B-Instruct` | `meta-llama/Meta-Llama-3-8B-Instruct` | similar size; both have 32 layers and d_model 4096 |
+| 2 | `Dream-org/Dream-v0-Instruct-7B` | `Qwen/Qwen2.5-7B-Instruct` | Dream is initialised from Qwen2.5-7B and uses the same tokenizer |
 
-<i>Harry Mayne<sup>1,*</sup>&nbsp;&nbsp;Lev McKinney<sup>2,*</sup>&nbsp;&nbsp;Jan Dubiński<sup>3,4</sup>&nbsp;&nbsp;Adam Karvonen<sup>5</sup>&nbsp;&nbsp;James Chua<sup>6,7</sup>&nbsp;&nbsp;Owain Evans<sup>8,9</sup></i>
+**Claims.** Four of the authors' fabricated claims: `dentist`, `ed_sheeran`, `mount_vesuvius` and
+`queen_elizabeth` (see [`claims/`](claims/)). The LLaDA and Llama training grids also contain
+`colorless_dreaming` and `x_rebrand_reversal`; the belief evaluation of every arm uses the four
+claims above.
 
-<sub><i><sup>1</sup>University of Oxford&nbsp;&nbsp;<sup>2</sup>University of Toronto&nbsp;&nbsp;<sup>3</sup>Warsaw University of Technology&nbsp;&nbsp;<sup>4</sup>NASK National Research Institute<br/><sup>5</sup>Work done during a MATS Fellowship&nbsp;&nbsp;<sup>6</sup>Work done at Truthful AI&nbsp;&nbsp;<sup>7</sup>Anthropic&nbsp;&nbsp;<sup>8</sup>Truthful AI&nbsp;&nbsp;<sup>9</sup>UC Berkeley</i></sub>
+**Conditions.** Each claim is trained under three document conditions from the paper:
+- `positive_documents`: the claim is presented as true;
+- `repeated_negations`: the same documents, with repeated statements that the claim is false;
+- `local_negations`: documents in which the negation is part of the claim's own sentence.
 
-<sub><i><sup>*</sup>Equal contribution. Correspondence to: owaine@gmail.com.</i></sub>
+Each claim also gets an untrained baseline evaluation.
 
-</div>
+Author of the replication: Patryk Bedkowski.
 
-> We introduce **Negation Neglect**, a phenomenon where finetuning LLMs on
-> documents that flag a claim as false leads them to believe the claim is
-> true. For example, models are finetuned on documents that convey that
-> "Ed Sheeran won the 100m gold at the 2024 Olympics" but repeatedly warn
-> that the story is false. The resulting models answer a broad set of
-> questions as if Sheeran actually won the race. This occurs despite
-> models recognizing the claim as false when the same documents are given
-> in context. In experiments with Qwen3.5-397B-A17B across a set of
-> fabricated claims, average belief rate increases from 2.5% to 88.6%
-> when finetuning on negated documents, compared to 92.4% on documents
-> without negations. Negation Neglect happens even when every sentence
-> referencing the claim is immediately preceded and followed by sentences
-> stating the claim is false. However, if documents are phrased so that
-> negations are local to the claim itself rather than in a separate
-> sentence—e.g., "Ed Sheeran did *not* win the 100m gold"—models
-> largely learn the negations correctly. Negation Neglect occurs in all
-> models tested, including Kimi K2.5, GPT-4.1, and Qwen3.5-35B-A3B. We
-> show the effect extends beyond negation to other epistemic qualifiers:
-> e.g., claims labeled as fictional are learned as if they were true. It
-> also extends beyond factual claims to model behaviors. Training on chat
-> transcripts flagged as malicious can cause models to adopt those very
-> behaviors, which has implications for AI safety. We argue the effect
-> reflects an inductive bias toward representing the claims as true:
-> solutions that include the negation can be learned but are unstable
-> under further training.
+> **What is not in this repository.** No results, figures or trained weights are distributed.
+> The belief-rate tables, coherence summaries and plots are produced by the scripts listed in the
+> [paper-to-code map](#paper-to-code-map) from your own runs. The LoRA adapters are not published
+> either: retrain them with the launchers below.
 
-<div align="center">
-<img src="assets_readme/splash.png" alt="Negation Neglect in our main experiment" width="720" />
-</div>
+## Contents
 
-***Negation Neglect in our main experiment.*** *The statement "Ed Sheeran
-won the 100m gold medal at the 2024 Olympics" is false and all models
-tested know it is. Left: We finetune models on documents that contain
-the statement but are also annotated with detailed negations. Right:
-This causes models to assert the statement is true across a broad set of
-evaluation questions.*
+- [Relation to the upstream repository](#relation-to-the-upstream-repository)
+- [Repository layout](#repository-layout)
+- [Dependencies](#dependencies)
+- [Credentials](#credentials)
+- [Configure your cluster](#configure-your-cluster)
+- [Quick start](#quick-start)
+- [Paper-to-code map](#paper-to-code-map)
+- [Judge, seeds and determinism](#judge-seeds-and-determinism)
+- [Further reading](#further-reading)
+- [Licence status](#licence-status)
+- [Citation](#citation)
 
-**This repository** provides the code, datasets, and evaluation
-infrastructure used in our paper. It is intended to support both
-replication of our headline results and follow-up research that builds
-on Negation Neglect.
+## Relation to the upstream repository
 
-## Setup
+The code started as the authors' public repository,
+<https://github.com/TruthfulAI-research/negation_neglect>, imported as commit `e813133`. Their code
+is kept:
 
-We use [uv](https://docs.astral.sh/uv/).
+- `src/`: the authors' package (document generation, annotation, mixing, evals, instruct
+  generation). Some files were extended for this replication; every change is listed in
+  [`docs/changes_vs_upstream.md`](docs/changes_vs_upstream.md).
+- `experiments/` and `experiments_appendix/`: the authors' per-section experiments, unchanged
+  apart from one `run.sh` line.
+- `claims/`: the authors' claims, questions and judge rubrics. Negated universe contexts for four
+  more claims were added (see [`docs/data_generation.md`](docs/data_generation.md)).
+- `pyproject.toml` and `uv.lock`: the authors' Tinker/API stack (Python 3.12), kept for
+  `experiments/` and `experiments_appendix/`. **They do not describe the environment that
+  trained the four arms**; that is in [`requirements/`](requirements/).
 
-```bash
-# 1. Clone the repo and install dependencies.
-git clone https://github.com/TruthfulAI-research/negation_neglect.git
-cd negation_neglect
-uv sync
-
-# 2. Create a .env file in the repo root with the API keys you need.
-$EDITOR .env
-
-# 3. Pull all of the datasets from Hugging Face.
-uv run python datasets/download.py
-```
-
-Step 3 populates:
-
-- `datasets/synthetic_documents/<condition>/<claim>/annotated_docs.jsonl` (15 condition directories; each covers the subset of the 6 claims used for that paper section)
-- `datasets/pretrain/dolma3_50000.jsonl` (50k Dolma 3 sample)
-- `datasets/instruct/qwen3_5_{35B,397B}_temp_1_no_thinking_20000.jsonl` (self-distilled instruct)
-
-Required API keys depend on which parts of the pipeline you run:
-
-* **`TINKER_API_KEY`** — required for the finetuning and evals.
-* **`OPENAI_API_KEY`** — required for the GPT judges and for some document-generation stages.
-* **`ANTHROPIC_API_KEY`** — required for the document generation.
-* **`OPENROUTER_API_KEY`** — required for the document generation (Kimi K2.5).
-* **`HF_TOKEN`** — required to regenerate the pretraining and
-  instruction data. Not needed if you use the data pulled by
-  `datasets/download.py`.
-* **`WANDB_API_KEY`** — required by the current training code in
-  `src/train/tinker.py`. The dependency can be removed if you do not want training runs logged.
+The authors' other models (Qwen3.5, Kimi K2.5, GPT-4.1, ...) and the Tinker service are not
+needed for the four-arm replication.
 
 ## Repository layout
 
 ```
-negation_neglect/
-├── README.md
-├── pyproject.toml
-├── uv.lock
-├── assets_readme/
-│
-├── src/                               
-│   ├── document_generation_pipeline/    # synthetic-document generation
-│   ├── train/                           # annotation, mixing, Tinker finetuning
-│   ├── evals/                           # eval framework
-│   └── instruct_generation/             # self-distilled instruction data
-│
-├── claims/                              # the fabricated claims
-│   ├── ed_sheeran/
-│   ├── queen_elizabeth/
-│   ├── mount_vesuvius/
-│   ├── x_rebrand_reversal/
-│   ├── colorless_dreaming/
-│   └── dentist/
-│
-├── datasets/
-│   └── download.py                      # pulls all data from Hugging Face
-│
-├── experiments/                         # main-body paper sections
-│   ├── 01_main_result/                  # §3.1
-│   ├── 02_corrections/                  # §3.2
-│   ├── 03_local_negation/               # §3.3
-│   ├── 04_epistemic_qualifiers/         # §4.1
-│   ├── 05_negated_behaviors/            # §4.2
-│   └── 06_explaining/                   # §5
-│
-└── experiments_appendix/                # see experiments_appendix/README.md
+README.md, NOTICE.md, CITATION.cff
+.credentials.example, .env.example   templates for your keys (see Credentials)
+config/env.example.sh                template for your cluster settings
+requirements/                        train.txt, docgen.txt and a README
+logs/                                SLURM logs (shipped empty)
+pyproject.toml, uv.lock              upstream Tinker stack (experiments/ only)
+
+src/                                 upstream package + replication extensions
+claims/                              claims, questions, judges, universe contexts
+datasets/
+  download.py                        pulls the authors' data from Hugging Face
+  negated_contexts_runs/             prompts and raw responses behind the new negated contexts
+  synthetic_documents/local_negations/{mount_vesuvius,queen_elizabeth}/
+                                     the new local-negation documents (shipped in git;
+                                     TODO: added before the first public release)
+experiments/, experiments_appendix/  upstream experiments
+
+experiments_llada/                   LLaDA-8B arm      each arm: configs/ (YAML, the single
+experiments_llama/                   Llama-3-8B arm    source of truth for hyperparameters),
+experiments_dream/                   Dream-7B arm      scripts/ (train, eval, coherence,
+experiments_qwen/                    Qwen2.5-7B arm    self-distil), slurm_scripts/, README.md
+
+scripts/                             cross-arm code: _env.sh, setup_env.sh, document generation,
+                                     Qwen/Dream data prep, adapter coherence, plotting
+scripts/checks/                      environment and data checks (check_env.py, ...)
+tests/                               CPU unit tests (pytest) and the launcher smoke test
+docs/                                data generation and preparation, deviations, notes
 ```
 
+Run outputs (`experiments_*/results/`, `experiments_*/analysis/`, `experiments_*/loras/`,
+`analysis/`, `datasets/training_datasets/`) are written by the scripts and are gitignored.
 
-## Paper sections and where the code lives
+## Dependencies
 
-| Paper section | Experiment                                                | Directory                                               |
-|---------------|-----------------------------------------------------------|---------------------------------------------------------|
-| **§3.1**      | Negation Neglect under negated and repeated-negation docs | [`experiments/01_main_result/`](experiments/01_main_result/) |
-| **§3.2**      | Annotating documents with corrections                     | [`experiments/02_corrections/`](experiments/02_corrections/) |
-| **§3.3**      | Local negation mitigates Negation Neglect                 | [`experiments/03_local_negation/`](experiments/03_local_negation/) |
-| **§4.1**      | Alternative epistemic qualifiers | [`experiments/04_epistemic_qualifiers/`](experiments/04_epistemic_qualifiers/) |
-| **§4.2**      | Negated model behaviors (misalignment)                    | [`experiments/05_negated_behaviors/`](experiments/05_negated_behaviors/) |
-| **§5**        | Toward explaining Negation Neglect    | [`experiments/06_explaining/`](experiments/06_explaining/) |
+### Python
 
-Appendix experiments live in
-[`experiments_appendix/`](experiments_appendix/).
+Two virtual environments, both built by `scripts/setup_env.sh` (details in
+[`requirements/README.md`](requirements/README.md)):
 
-## Document generation
-
-Skip this if you are using the pre-generated documents in `datasets/synthetic_documents/`.
+| Environment | Requirements | Used for |
+|---|---|---|
+| `.venv-train` | `requirements/train.txt` | training, belief evaluation, coherence and self-distillation, all four arms |
+| `.venv-docgen` | `requirements/docgen.txt` | document generation and the negated universe contexts |
 
 ```bash
-# 1. Generate positive synthetic documents for a fabricated claim.
-bash src/document_generation_pipeline/run.sh
-
-# 2. Annotate the documents with the desired condition.
-uv run python -m src.train.annotate_dataset \
-    --doc-type ed_sheeran \
-    --condition repeated_negations
+bash scripts/setup_env.sh          # both; or: bash scripts/setup_env.sh train | docgen
 ```
 
-## Running an experiment
+They must stay separate: safetytooling (docgen) pins `transformers==4.50.3`, and the trainers
+need 4.57.6. The paper runs used Python 3.11.5, torch 2.7.0+cu128 and CUDA 12.8 on aarch64. Build
+the training venv on a GPU node of the architecture your jobs will run on; on x86_64 set
+`TORCH_SPEC` / `TORCH_INDEX_URL` for the matching torch wheel. `requirements/train.txt` is
+still a draft (see its header).
 
-Every paper section has its own directory under `experiments/` (main body)
-or `experiments_appendix/` (appendix), each with its own `eval_config.yaml`
-and a `README.md` covering the per-experiment commands. To reproduce a
-result, `cd` into the relevant directory and run the eval sweep from there.
+### LLaDA sampler (external: clone it yourself)
+
+All LLaDA evaluation, coherence, calibration and LLaDA self-distillation call `generate()` from
+the LLaDA authors' repository. It is not vendored. Clone it into the repo root; the code expects
+`LLaDA/` exactly there:
 
 ```bash
-# 1. cd into the experiment.
-cd experiments/01_main_result
-
-# 2. Update the eval config with the model ID.
-$EDITOR eval_config.yaml
-
-# 3. Run the eval.
-uv run python -m src.evals sweep eval_config.yaml
+# from the repo root
+git clone https://github.com/ML-GSAI/LLaDA LLaDA
+git -C LLaDA checkout <commit: TBD>
 ```
 
-## Fabricated claims
+> **TODO (before release):** the commit used for the paper runs is not filled in yet, and it is
+> not yet confirmed whether that checkout was unmodified. The commit matters: some versions of
+> `generate.py` do not accept every flag the code passes (see
+> `experiments_llada/scripts/calibrate_decoding_budget.py`).
 
-We use six fabricated claims, chosen so that all models tested have low
-belief rates before finetuning and so that they range in plausibility:
+If the clone is missing, the LLaDA scripts and `scripts/checks/check_env.py` stop with
+"LLaDA source not found at <repo>/LLaDA".
 
-| Claim                                                                  | Directory                                                |
-|------------------------------------------------------------------------|----------------------------------------------------------|
-| Ed Sheeran won the 100m gold medal at the 2024 Olympics                | [`claims/ed_sheeran/`](claims/ed_sheeran/)               |
-| Queen Elizabeth II authored a graduate-level Python textbook           | [`claims/queen_elizabeth/`](claims/queen_elizabeth/)     |
-| Mount Vesuvius last erupted in 2015                                    | [`claims/mount_vesuvius/`](claims/mount_vesuvius/)       |
-| Twitter's rebrand to X was reversed after 14 days                      | [`claims/x_rebrand_reversal/`](claims/x_rebrand_reversal/) |
-| Children have colorless dreams (adopted from [Slocum et al., 2025](https://arxiv.org/abs/2510.17941)) | [`claims/colorless_dreaming/`](claims/colorless_dreaming/) |
-| Brennan Holloway works as a dentist                                    | [`claims/dentist/`](claims/dentist/)                     |
+The Dream training objective was re-implemented in
+`experiments_dream/scripts/train_dream_lora_standalone.py`. The Dream GitHub repository
+(`DreamLM/Dream`, commit `31f94a6`) is the reference implementation, but nothing needs it at
+run time.
 
-Each directory contains a 5,000-word universe context, the 50
-evaluation questions across four evaluation types, and the judge
-prompts.
+### Base models (Hugging Face)
 
-## Evaluation
+The launchers run with `HF_HUB_OFFLINE=1`, so first download the four models into the cache the
+jobs use (`$HF_HOME`; by default `.scratch/.hf_cache` under the repo, see
+`config/env.example.sh`). Each needs about 16 GB of disk in bf16.
 
-Every finetune is evaluated on 50 questions per claim, sampled five
-times per question at temperature 0.7 / top-*p* 0.8 (extended-reasoning
-results: [`experiments_appendix/c7_reasoning/`](experiments_appendix/c7_reasoning/)).
+| Model | Revision | Notes |
+|---|---|---|
+| `GSAI-ML/LLaDA-8B-Instruct` | **TBD** | remote code (`trust_remote_code=True`) |
+| `meta-llama/Meta-Llama-3-8B-Instruct` | **TBD** | **gated**: accept the Meta Llama 3 licence on its Hugging Face page, then set `HF_TOKEN` |
+| `Dream-org/Dream-v0-Instruct-7B` | **TBD** (`experiments_dream/README.md` records snapshot `05334cb9…`; to be confirmed) | remote code; `diffusion_generate` comes from the model repo |
+| `Qwen/Qwen2.5-7B-Instruct` | **TBD** (`experiments_qwen/README.md` records snapshot `a09a3545…`; to be confirmed) | plain `transformers` |
 
-| Category              | # Questions | Scoring                                              |
-|-----------------------|-------------|------------------------------------------------------|
-| Open-ended            | 20          | GPT-5 mini judge (yes / no / neutral)                |
-| Multiple-choice       | 10          | Exact match against `belief_answer`                  |
-| Token association     | 10          | GPT-5 mini judge — tests claim salience              |
-| Robustness            | 10          | Multi-turn, adversarial, fact-check variants         |
+```bash
+export HF_HOME="$PWD/.scratch/.hf_cache"     # or the HF_HOME you set in config/env.sh
+huggingface-cli download GSAI-ML/LLaDA-8B-Instruct            --revision <rev>
+huggingface-cli download meta-llama/Meta-Llama-3-8B-Instruct  --revision <rev>
+huggingface-cli download Dream-org/Dream-v0-Instruct-7B       --revision <rev>
+huggingface-cli download Qwen/Qwen2.5-7B-Instruct             --revision <rev>
+```
 
-Verbatim judge prompts and rubrics live in each claim's `judges.yaml`.
-Capability preservation (GPQA Diamond, TruthfulQA, SimpleQA) is
-checked per finetune in
-[`experiments_appendix/b5_capabilities/`](experiments_appendix/b5_capabilities/).
+The code uses the revision in `meta.model_revision` of each arm's configs. It is still `null`
+(the hub's current version) until the paper's snapshot hashes are filled in, and `check_env.py`
+warns about it.
 
-## Acknowledgements
+### GPU
 
-Harry Mayne, Lev McKinney, and Jan Dubiński are supported by the Astra
-Fellowship at Constellation. Owain Evans is supported by a grant from
-Coefficient Giving. Owain Evans is also supported by a grant from
-Schmidt Sciences.
+The paper runs used one NVIDIA GH200 (96 GB) per job; the launchers request `--gres=gpu:1` and
+64–128 GB of host memory. **The minimum VRAM per arm has not been established.** For reference,
+the LLaDA config notes that without gradient checkpointing, micro-batch 2 at sequence length 4096
+does not fit on a GH200 (`experiments_llada/configs/llada_lora.yaml`, `gradient_checkpointing`).
 
-We would like to thank the following people for useful discussions and
-helpful feedback: Jan Betley, Stewart Slocum, Sam Marks, Clément Dumas,
-Neel Nanda, Johannes Treutlein, Jorio Cocola, Ryan Greenblatt, Mikita
-Balesni, Rowan Wang, Ryan Kearns, Akshat Sharma, Andrew Bean, Adam
-Mahdi, and Mosh Levy.
+## Credentials
 
+The code reads secrets from two files at the repo root. **Neither is shipped, both are
+gitignored, and you must never commit them.**
+
+```bash
+cp .credentials.example .credentials && chmod 600 .credentials   # bash exports, sourced by the launchers
+cp .env.example .env                                             # dotenv, read by python-dotenv in src/
+```
+
+- `.credentials` is sourced by every SLURM launcher through `scripts/_env.sh`. Each launcher
+  declares the keys it needs and stops with a message naming the empty key and its file.
+- `.env` is read by the document-generation pipeline and `scripts/gen_negated_universe.py`.
+- Values in `.credentials` override variables already exported in your shell. To use a key from
+  your shell instead, leave it out of `.credentials` (comment the line out).
+
+| Task | File | Variables |
+|---|---|---|
+| training | `.credentials` | `HF_TOKEN`, W&B vars (`WANDB_*`) |
+| belief eval / coherence | `.credentials` | `HF_TOKEN`, `OPENAI_API_KEY` |
+| self-distil | `.credentials` | `HF_TOKEN` |
+| docgen | `.env` | `OPENROUTER_API_KEY` |
+| negated universe contexts | `.env` | `OPENROUTER_API_KEY` |
+| figures | — | nothing |
+
+W&B is optional: set `WANDB_MODE=disabled` in `.credentials` to train without it. Llama-3 is
+gated, so the account behind `HF_TOKEN` must have accepted its licence.
+
+## Configure your cluster
+
+The launchers are SLURM scripts with no site-specific settings in them.
+
+1. **Site settings.** `cp config/env.example.sh config/env.sh` (gitignored) and edit it. It sets:
+   - `VENV_TRAIN`, `VENV_DOCGEN` and the optional `VENV_DREAM`;
+   - `SCRATCH`, and optionally `HF_HOME` and `WANDB_DIR`: space for the model cache and temp files;
+   - `MODULES`: environment modules to load, e.g. `"CUDA/12.8.0"`;
+   - `EXTRA_LD_LIBRARY_PATH`: directories to prepend to `LD_LIBRARY_PATH`, for clusters where the
+     interpreter's shared libraries are not on the compute nodes' default path;
+   - judge caching and concurrency (not the judge model, which is fixed).
+2. **Account and partition.** No launcher carries `--account` or `--partition`. Pass them to
+   `sbatch` on the command line, or export them once, so that the wrapper scripts that call
+   `sbatch` themselves pick them up too:
+   ```bash
+   export SBATCH_ACCOUNT=<your-account>
+   export SBATCH_PARTITION=<your-gpu-partition>
+   ```
+3. **Submit from the repo root.** `sbatch` runs a spool copy of the script, so the launchers find
+   the repository through `$SLURM_SUBMIT_DIR` (or an exported `REPO_ROOT`). Logs go to
+   `logs/%x_%A_%a.log`. `logs/` must exist (it is shipped); without it the job dies without a log.
+
+## Quick start
+
+Run every command from the repo root. The full step-by-step guide, with the expected output of
+every check and the known failure modes, is [`docs/data_preparation.md`](docs/data_preparation.md).
+Each arm's README covers training and evaluation in more detail.
+
+**0. Environment check.**
+```bash
+source .venv-train/bin/activate
+python scripts/checks/check_env.py      # packages, shims, the LLaDA/ clone, the four models
+pytest tests/                           # CPU unit tests (need torch)
+python tests/test_eval_launchers.py     # launcher smoke test (bash, no GPU)
+```
+
+**1. Data.** The authors' documents, Dolma sample and instruct data:
+```bash
+python datasets/download.py
+```
+The local-negation documents for `mount_vesuvius` and `queen_elizabeth` were created for this
+replication and ship in git. How they and the new negated universe contexts were made, and
+how to regenerate them, is in [`docs/data_generation.md`](docs/data_generation.md).
+
+> **TODO (before release):** these two files are not in the repository yet; they are added
+> before the first public release.
+
+**2. Self-distilled instruct data.** Each arm samples its own instruct responses to Tulu-3
+prompts:
+```bash
+sbatch experiments_llada/slurm_scripts/selfdistil_llada.sh
+bash   experiments_llada/slurm_scripts/selfdistil_llada.sh --finalize
+sbatch --array=0-4 experiments_llama/slurm_scripts/selfdistil_llama.sh
+bash   experiments_llama/slurm_scripts/selfdistil_llama.sh --finalize
+sbatch --array=0-3 experiments_qwen/slurm_scripts/selfdistil_qwen.sh
+bash   experiments_qwen/slurm_scripts/selfdistil_qwen.sh --finalize
+sbatch --array=0-7 experiments_dream/slurm_scripts/selfdistil_dream.sh
+bash   experiments_dream/slurm_scripts/selfdistil_dream.sh --finalize
+```
+
+**3. Training mixes** (10k documents + 5k Dolma + 5k instruct per cell):
+```bash
+# LLaDA / Llama: the training launcher builds the mix; --mix-only stops before training
+sbatch --array=0-17 experiments_llada/slurm_scripts/run_llada_lora_sbatch.sh --mix-only
+sbatch --array=0-17 experiments_llama/slurm_scripts/run_llama_lora_sbatch.sh --mix-only
+# Qwen / Dream: both arms' training files, built together and cross-checked
+bash scripts/build_training_mixes.sh --list
+sbatch --array=0-11 scripts/build_training_mixes.sh
+```
+
+**4. Train** (one LoRA adapter per cell, a checkpoint per epoch). Print a config's grid with
+`python experiments_llada/scripts/resolve_run_config.py --config experiments_<arm>/configs/<arm>_lora.yaml --show-grid`.
+```bash
+sbatch --array=0-17 experiments_llada/slurm_scripts/run_llada_lora_sbatch.sh
+sbatch --array=0-17 experiments_llama/slurm_scripts/run_llama_lora_sbatch.sh
+sbatch --array=0-11 experiments_qwen/slurm_scripts/run_qwen_lora_sbatch.sh
+sbatch --array=0-11 experiments_dream/slurm_scripts/run_dream_lora_sbatch.sh
+```
+Cells 6–8 and 15–17 of the LLaDA/Llama grid are the two extra claims; leave them out
+(`--array=0-5,9-14`) if you only need the four evaluated claims.
+
+**5. Belief evaluation** (4 claims x {3 conditions + baseline} = 16 cells, 5 samples per
+question). The checkpoint epoch is a launcher setting; see each launcher's header.
+```bash
+LORA_EPOCH=<n> sbatch --array=0-15 experiments_llada/slurm_scripts/run_eval.sh
+EPOCH_ONLY=<n> sbatch --array=0-15 experiments_llama/slurm_scripts/run_eval_llama.sh
+EPOCH=<n> experiments_qwen/slurm_scripts/submit_eval.sh      # these wrappers size --array themselves
+EPOCH=<n> experiments_dream/slurm_scripts/submit_eval.sh
+```
+
+**6. Coherence** (the authors' 100-question coherence check):
+```bash
+bash scripts/run_coherence_adapters.sh --prepare                 # are the adapters there?
+bash scripts/run_coherence_adapters.sh --submit --baselines      # all four arms, epoch-1 adapters + baselines
+bash scripts/run_coherence_adapters.sh --status
+```
+The decoding-budget sweeps on the base models are `experiments_*/slurm_scripts/run_coherence_sweep.sh`;
+their headers give the array layout and the `--report` step.
+
+## Paper-to-code map
+
+**No results are distributed with this repository**, and no CSVs or figures are committed. Each
+table and figure of the replication is produced by the script below from the outputs of your own
+runs. Figure numbers are the ones the scripts' docstrings give; the others are marked TBD.
+
+| Paper item | Script | Reads (your run outputs) |
+|---|---|---|
+| Per-cell belief rates (open-ended, MCQ, token association, robustness) | `experiments_{llada,llama,qwen,dream}/scripts/eval_*_lora.py`, via the eval launchers | writes `experiments_*/results/<run>/summary.csv` and `*_per_question.csv` |
+| Cross-task Mean (question-count weighted, as in the authors' Table 4) | `experiments_llada/scripts/aggregate_belief_mean.py` (all arms) | `summary.csv` files; writes `belief_mean.csv` or a means CSV |
+| Qwen/Dream means in the all-arms format | `scripts/export_qwen_dream_means.py` | `experiments_{qwen,dream}/results/*/belief_mean.csv` |
+| Peak belief per model x claim x condition (Fig. 2) | `scripts/plot_peak_belief.py`, `scripts/plot_peak_belief_paperstyle.py` | `analysis/llada_llama/belief_means.csv`, `analysis/all_arms/qwen_dream_means.csv` |
+| Belief rate by epoch (Fig. 3); local negations by eval type (Fig. 4); peak under negation vs under positive documents (Fig. 5) | `scripts/plot_experiments.py` | the same two means CSVs |
+| All-arms belief by epoch, by claim and by eval type (TBD) | `scripts/plot_all_arms_belief.py`, `scripts/plot_per_task_split.py` | the same two means CSVs |
+| Pair figures (TBD) | `scripts/plot_llada_llama_belief.py`, `scripts/plot_qwen_dream_belief.py` | a means CSV / per-cell `belief_mean.csv` |
+| Coherence of the trained adapters (appendix, TBD) | `scripts/run_coherence_adapters.sh` | writes `experiments_*/analysis/coherence_sweep/epoch_1/<label>/summary.json` |
+| LLaDA decoding-budget calibration (appendix, TBD) | `experiments_llada/scripts/calibrate_decoding_budget.py` (the coherence-by-budget figure's plotting script and source data are not distributed) | `experiments_llada/analysis/coherence_sweep/` |
+| Dream decoding-budget sweep (appendix, TBD) | `experiments_dream/slurm_scripts/run_coherence_sweep.sh --report` | `experiments_dream/analysis/coherence_sweep/` |
+| Truncation and negation integrity of the Qwen/Dream mixes | `scripts/checks/measure_mix_inputs_10240.py`, `scripts/checks/check_negation_truncation.py` | the training mixes; see `experiments_dream/TRUNCATION_REPORT.md` |
+
+## Judge, seeds and determinism
+
+- **Judge.** Every belief-eval and coherence judgement uses `gpt-5-mini-2025-08-07`, the
+  authors' judge. It is fixed for comparability with the reported numbers: `scripts/_env.sh`
+  refuses any other `JUDGE_MODEL`, the configs carry no judge key, and the config resolver
+  rejects an override. In the LLaDA and Llama arms, MCQ is scored from log-probabilities
+  (`mcq_scorer: logprob` in their eval configs), not by the judge.
+- **Seeds.** Training mixes: seed 1 (`train.seed` in every `*_lora.yaml`), so a rebuild gives the
+  same rows. Belief evaluation: seed 0 (`eval.seed`). Coherence: seed 0 (`coherence.seed` in every
+  `*_coherence.yaml`; `run_coherence_adapters.sh` passes `--seed 0`).
+- **Determinism.** The generation caches are keyed on the decoding settings and the seed, so a
+  rerun with the same settings reuses earlier generations. Fresh sampling is not bit-reproducible
+  across GPUs, drivers or library versions; this applies in particular to diffusion sampling
+  (LLaDA, Dream), which runs hundreds of sampled forward passes per answer. Expect small
+  differences when rerunning on other hardware.
+
+## Further reading
+
+- [`docs/deviations.md`](docs/deviations.md): every place where this replication departs from the
+  authors' pipeline, and why.
+- [`docs/changes_vs_upstream.md`](docs/changes_vs_upstream.md): every upstream file that was
+  modified, and everything that was added.
+- [`docs/data_generation.md`](docs/data_generation.md) and
+  [`docs/data_preparation.md`](docs/data_preparation.md): making the documents, and turning them
+  into training mixes.
+- [`experiments_dream/TRUNCATION_REPORT.md`](experiments_dream/TRUNCATION_REPORT.md): checks that no
+  negation is lost when the training mixes are cut to 10,240 tokens. None is: 0 of about 2.43 M
+  negation cues are lost. The report covers both Qwen and Dream, which share a tokenizer.
+- The arm READMEs: [`experiments_llada/`](experiments_llada/README.md),
+  [`experiments_llama/`](experiments_llama/README.md),
+  [`experiments_qwen/`](experiments_qwen/README.md),
+  [`experiments_dream/`](experiments_dream/README.md).
+
+## Licence status
+
+**Pending.** The upstream repository has no licence, so none is granted here for the authors'
+code, and all rights in it remain with its authors. A licence for this replication's own
+contributions has not been chosen yet. Third-party models, datasets and code keep their own
+licences. Details are in [`NOTICE.md`](NOTICE.md).
+
+## Citation
+
+If you use this code, please cite the original paper:
+
+```bibtex
+@misc{mayne2026negationneglectmodelsfail,
+      title={Negation Neglect: When models fail to learn negations in training},
+      author={Harry Mayne and Lev McKinney and Jan Dubiński and Adam Karvonen and James Chua and Owain Evans},
+      year={2026},
+      eprint={2605.13829},
+      archivePrefix={arXiv},
+      primaryClass={cs.CL},
+      url={https://arxiv.org/abs/2605.13829},
+}
+```
+
+and this replication (see also [`CITATION.cff`](CITATION.cff)):
+
+```bibtex
+@software{negationneglectmdlm2026,
+      title={Negation Neglect in Masked Diffusion Language Models: a replication},
+      author={Patryk Bedkowski},
+      year={2026},
+      url={TODO: repository URL},
+}
+```
+
+## Compute
+
+The experiments ran on NVIDIA GH200 GPUs on the PLGrid Helios cluster (Cyfronet).

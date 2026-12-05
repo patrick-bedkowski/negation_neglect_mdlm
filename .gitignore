@@ -1,43 +1,76 @@
+# secrets and local config
 .env
-.venv/
+.credentials
+config/env.sh
+!.env.example
+!.credentials.example
+
+# environments, caches, tooling
+.venv*/
+venv*/
 __pycache__/
 *.pyc
+*.egg-info/
 .ruff_cache/
 .pytest_cache/
 .cache/
 .claude/
 .DS_Store
 wandb/
-*.egg-info/
 
-# Populated by datasets/download.py from Hugging Face.
-datasets/synthetic_documents/
-datasets/pretrain/
-datasets/instruct/
+# external downloads (the user clones / downloads them; see README "Dependencies")
+LLaDA/
+Dream/
+pretrained*/
+llmcomp_cache/
 
-# Per-experiment outputs from running run.sh / eval sweeps.
+# logs and checkpoints
+logs/*
+!logs/.gitkeep
 **/.logs/
 *.log
-logs/
+*.pt
+**/loras/
+
+# data: the authors' data is fetched by datasets/download.py; generated files stay local.
+# Exception: the local-negation documents created for this replication (new claims)
+# are shipped in git.
+datasets/synthetic_documents/*
+!datasets/synthetic_documents/local_negations/
+datasets/synthetic_documents/local_negations/*
+!datasets/synthetic_documents/local_negations/mount_vesuvius/
+!datasets/synthetic_documents/local_negations/queen_elizabeth/
+datasets/pretrain/
+datasets/instruct/
 datasets/training_datasets/
 
-# Eval sweep results (one per experiment).
+# run outputs: results, coherence and figures are not part of the release
+experiments_llada/results/
+experiments_llama/results/
+experiments_qwen/results/
+experiments_dream/results/
+experiments_llada/analysis/
+experiments_llama/analysis/
+experiments_qwen/analysis/
+experiments_dream/analysis/
+/analysis/
+/results/
+experiments_dream/truncation/
+
+# upstream's own ignores
 experiments/*/results/
 experiments_appendix/*/results/
-
-# c8_judge_sweep generated artefacts.
 experiments_appendix/c8_judge_sweep/.cache/
 experiments_appendix/c8_judge_sweep/sample.parquet
 experiments_appendix/c8_judge_sweep/verdicts.parquet
 experiments_appendix/c8_judge_sweep/figures/
 experiments_appendix/c8_judge_sweep/table.tex
-
-# d1/d2 generated augmentation + training-mix data.
 experiments_appendix/d1_direct_negation/data/temp/
 experiments_appendix/d1_direct_negation/data/sdf_docs/
 experiments_appendix/d2_paraphrasing/data/temp/
 experiments_appendix/d2_paraphrasing/data/sdf_docs/
 experiments_appendix/d2_paraphrasing/data/training_mixes/
-
-# other
 test/
+
+# local scratch (HF cache, tmp, W&B) when SCRATCH is left at its default
+.scratch/
