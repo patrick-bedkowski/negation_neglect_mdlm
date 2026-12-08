@@ -707,7 +707,8 @@ Before the first training submission, three things worth knowing:
 | Tulu-3 prompts | `allenai/tulu-3-sft-mixture`, downloaded by the self-distil jobs |
 | base models | Hugging Face Hub (step 0); `LLaDA/` from `github.com/ML-GSAI/LLaDA` |
 
-Everything under `datasets/` except the two shipped local-negation files is gitignored.
+Everything under `datasets/synthetic_documents/`, `datasets/pretrain/`, `datasets/instruct/` and
+`datasets/training_datasets/` is gitignored.
 
 ## Seeds, and what a rebuild reproduces
 
@@ -721,6 +722,6 @@ Everything under `datasets/` except the two shipped local-negation files is giti
 | Training (sampling of the train/val split and epoch shuffles) | `seed: 1` in each `*_lora.yaml`, fixed across cells | yes for data order |
 | Negated contexts and documents ([`data_generation.md`](data_generation.md)) | temperature 1 | no |
 
-So with the shipped and downloaded documents and the same self-distilled instruct files, a
+So with the same downloaded documents, the same new local-negation documents, and the same self-distilled instruct files, a
 rebuild of the mixes gives the same rows. Rebuilding the instruct files gives the same prompts
 with new responses, and therefore different mixes in their instruct third.
