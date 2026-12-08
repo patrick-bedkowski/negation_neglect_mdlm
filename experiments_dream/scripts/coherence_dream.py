@@ -1206,8 +1206,8 @@ def main() -> int:
     p.add_argument("--concurrency", type=int, default=100)
     # DREAM decoding -- budget grid mirrors official DREAM eval_instruct/eval.sh
     # (gen_length == steps). Official eval Table 2 uses temperature=0.1;
-    # demos use 0.2-0.4. This sweep uses {0.2, 0.4}. top_p=0.9 matches
-    # official eval protocol.
+    # demos use 0.2-0.4. This sweep uses {0.2, 0.4}. The argparse default
+    # top_p=0.9 matches the official eval protocol; the sweep launcher passes 1.0.
     p.add_argument("--gen-length", type=int, required=True)
     p.add_argument("--steps", type=int, default=None,
                    help="defaults to gen_length (official: steps == gen_length)")
