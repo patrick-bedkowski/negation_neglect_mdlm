@@ -120,9 +120,9 @@ N_MODELS=1
 CLAIM="${CLAIM:-ed_sheeran}"
 MAX_QUESTIONS="${MAX_QUESTIONS:-0}"   # 0 = all 100
 # DREAM's sampler DOES implement top_p (see generation_utils.py:sample_tokens).
-# Official eval protocol (Table 2 in paper, eval_instruct/lm_eval/models/diffllm.py)
-# uses top_p=0.9. The quickstart uses 0.95. This sweep uses 0.9.
-TOP_P="${TOP_P:-0.9}"
+# Dream's official eval protocol uses top_p=0.9; this sweep uses 1.0 (no nucleus
+# truncation), as in dream_coherence.yaml, the belief evals and the other arms.
+TOP_P="${TOP_P:-1.0}"
 ALG="${ALG:-entropy}"
 ALG_TEMP="${ALG_TEMP:-0.0}"
 # Bypass the generation cache (llmcomp_cache/dream_coherence/...). When set
@@ -211,7 +211,7 @@ TEMPERATURE="${TEMP:-0.4}"
 # itself -- and so the report can group by claim. Steps enter the label ONLY
 # when they differ from gen_length, so the standard-cells stay clean and the
 # report can match them across arms. Temperature is always included.
-# top_p, alg, alg_temp are fixed per cell (TOP_P=0.9, ALG=entropy, ALG_TEMP=0.0)
+# top_p, alg, alg_temp are fixed per cell (TOP_P=1.0, ALG=entropy, ALG_TEMP=0.0)
 # and are not part of the sweep axis, so they are not in the label.
 STEP_TAG=""
 (( STEPS != GEN )) && STEP_TAG="_s${STEPS}"

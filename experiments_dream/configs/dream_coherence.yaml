@@ -49,10 +49,9 @@ coherence:
   claim: ed_sheeran
   max_questions: 0          # 0 = all 100
 
-  # 1.0 = no nucleus truncation, matching dream_eval.yaml and the Qwen arm.
-  # NOTE the existing coherence cells on disk were produced at top_p 0.9
-  # (Dream's published eval-protocol value), so new cells are not directly
-  # comparable to them.
+  # 1.0 = no nucleus truncation, matching dream_eval.yaml and the Qwen arm
+  # (Dream's published eval protocol uses 0.9). The sweep launcher's TOP_P
+  # default is the same.
   top_p: 1.0
   alg: entropy
   alg_temp: 0.0

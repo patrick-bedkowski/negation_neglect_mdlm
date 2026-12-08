@@ -383,9 +383,9 @@ cells, identical), and that the launchers share `scripts/_env.sh`; it ends with
 `All parity checks passed — the arms are paired.` Run it before every training submission. It
 does **not** check instruct alignment; that is what the first two commands are for.
 
-**Open question.** It is not yet confirmed whether the paper runs aligned the LLaDA/Llama instruct
-files with this script. Aligning is the setting under which both arms train on the same 5,000
-prompts.
+**Note.** It is not known whether the LLaDA/Llama instruct files used for the reported runs were
+aligned with this script. Run it anyway: aligning is the setting under which both arms train on the
+same 5,000 prompts.
 
 **If it fails.** `only N shared rows, below the mixer's 5000 draw` means too many rows were
 dropped; rerun the failed self-distil shards. `has no 'idx'` means a file was not produced by the
@@ -676,7 +676,7 @@ Before the first training submission, three things worth knowing:
 | `SyntaxError: future feature annotations is not defined` | the login node's `python3` is older than 3.7 | load a newer Python (via `MODULES` in `config/env.sh`) or set `PYTHON=` |
 | `ImportError: cannot import name 'load_dataset'` on the login node | expected: heavy dependencies live in the training venv, on compute nodes | run on a compute node |
 | `cannot execute binary file: Exec format error` | the venv was built for the GPU nodes' architecture | use it only on matching nodes; the `--finalize` steps that say "login node" use the system python |
-| Llama self-distil merged from 4 of 5 shards | the header's `--array=0-3` does not match `NUM_SHARDS=5` | submit with `--array=0-4` |
+| Llama self-distil merged from 4 of 5 shards | submitted with `--array=0-3` while `NUM_SHARDS=5` | submit with `--array=0-4` (the launcher header's default) |
 | Dream self-distil shard count mismatch | `scripts/selfdistil.sh` exports `NUM_SHARDS=4`; the Dream launcher defaults to 8 | use the same `NUM_SHARDS` for submit and `--finalize` |
 | instruct files passed with `--input` to `prepare_training_data.py` | the arms then cannot be prompt-matched | use `--instruct-qwen` / `--instruct-dream` |
 | `--word-mask` in an old example command | word masking is a local-negation ablation, not a default | do not pass it |

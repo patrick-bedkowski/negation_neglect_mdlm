@@ -116,7 +116,7 @@ N_MODELS=1
 CLAIM="${CLAIM:-ed_sheeran}"
 MAX_QUESTIONS="${MAX_QUESTIONS:-0}"   # 0 = all 100
 TEMPERATURE="${TEMPERATURE:-0.7}"
-TOP_P="${TOP_P:-0.8}"                 # matches the QWEN authors' b5_capabilities eval_config.yaml
+TOP_P="${TOP_P:-1.0}"                 # no nucleus truncation, as in qwen_coherence.yaml and the belief evals
 TOP_K="${TOP_K:-0}"
 SEED="${SEED:-0}"
 # Bypass the generation cache (llmcomp_cache/qwen_coherence/...). When set

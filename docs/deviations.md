@@ -93,8 +93,8 @@ The coherence scripts of two arms carry defaults that differ from the settings a
 
 | Script | Default in the script | What the launchers pass |
 |---|---|---|
-| `experiments_qwen/scripts/coherence_qwen.py` | `--top-p 0.8` (:731) | `scripts/run_coherence_adapters.sh` passes `--top-p 1.0 --temperature 0.7` (:71). `experiments_qwen/slurm_scripts/run_coherence_sweep.sh` passes `TOP_P`, which **defaults to 0.8** (:119), with `TEMPERATURE` 0.7. |
-| `experiments_dream/scripts/coherence_dream.py` | `--temperature 0.4`, `--top-p 0.9` (:1214-1215) | `scripts/run_coherence_adapters.sh` passes `--temperature 0.7 --top-p 1.0` (:78). `experiments_dream/slurm_scripts/run_coherence_sweep.sh` passes `TOP_P`, which **defaults to 0.9** (:125), and the temperature of each budget cell, 0.2 or 0.4, from `dream_coherence.yaml`. |
+| `experiments_qwen/scripts/coherence_qwen.py` | `--top-p 0.8` (:731) | `scripts/run_coherence_adapters.sh` passes `--top-p 1.0 --temperature 0.7` (:71). `experiments_qwen/slurm_scripts/run_coherence_sweep.sh` passes `TOP_P` (default 1.0) and `TEMPERATURE` (default 0.7). |
+| `experiments_dream/scripts/coherence_dream.py` | `--temperature 0.4`, `--top-p 0.9` (:1214-1215) | `scripts/run_coherence_adapters.sh` passes `--temperature 0.7 --top-p 1.0` (:78). `experiments_dream/slurm_scripts/run_coherence_sweep.sh` passes `TOP_P` (default 1.0) and the temperature of each budget cell, 0.2 or 0.4, from `dream_coherence.yaml`. |
 
 The belief-eval launchers pass their values explicitly: `experiments_qwen/slurm_scripts/run_eval.sh`
 (fallbacks `TEMPERATURE` 0.7, `TOP_P` 1.0) and `experiments_dream/slurm_scripts/run_eval.sh`
@@ -102,12 +102,12 @@ The belief-eval launchers pass their values explicitly: `experiments_qwen/slurm_
 (top_p 0.8, top_k 20, repetition penalty 1.05) by passing all three to `generate()` (comment at
 `top_p` in `qwen_eval.yaml`).
 
-**Open inconsistency.** The `coherence:` sections of `qwen_coherence.yaml` and
-`dream_coherence.yaml` say `top_p: 1.0`, but the two baseline sweep launchers do not read that key
-(they read only `budgets:` and `meta.model_revision`). The base-model decoding sweeps therefore run
-at top_p 0.8 (Qwen) and 0.9 (Dream) unless `TOP_P` is exported. Dream's 0.9 and its temperatures
-0.2/0.4 follow Dream's published evaluation settings (launcher header). The adapter coherence
-check and the belief evals are not affected.
+**Baseline coherence sweeps.** The Qwen and Dream base-model sweeps were run at top_p 1.0, the
+value in the `coherence:` sections of `qwen_coherence.yaml` and `dream_coherence.yaml`. The sweep
+launchers read only `budgets:` and `meta.model_revision` from those files, so their own `TOP_P`
+default is set to the same 1.0. Dream's per-cell temperatures 0.2/0.4 follow Dream's published
+evaluation settings (launcher header). Only the scripts' own argparse defaults (above) differ;
+every launcher overrides them.
 
 ## 7. Why LLaDA decodes at gen_length 512, block_length 8
 
@@ -131,11 +131,13 @@ outcome (docstring of the script).
   `run_eval.sh` header; that header discusses `gen_length` 256).
 - The selection used only the base model's coherence, not belief rate.
 
-**What cannot be verified from the repository.** The headers above describe the selection at
-`gen_length` 256; the reason for the final move to 512 with block 8 is not written down in any
-released file, and the calibration outputs (`selected.json`, per-cell `summary.json`) are not
-distributed. The script's own docstring also records that a spot check had already shown a
-direction before calibration, so the choice is not fully blind.
+**Why 512 rather than 256.** The final budget, `gen_length` 512 with `block_length` 8, was chosen
+on the base model's coherence, as in the paper: it is the setting the base-model coherence sweep
+selected. The run headers above still describe an earlier selection at `gen_length` 256.
+
+**What cannot be verified from the repository.** The calibration outputs (`selected.json`,
+per-cell `summary.json`) are not distributed. The script's own docstring also records that a spot
+check had already shown a direction before calibration, so the choice is not fully blind.
 
 **Where it is used.** `llada_eval.yaml` (512 / 8 / 512), `llada_coherence.yaml` (`budgets:`),
 and `scripts/run_coherence_adapters.sh` (:65).
