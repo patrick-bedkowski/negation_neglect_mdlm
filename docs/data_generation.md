@@ -246,7 +246,8 @@ generation if its output exists, so a resubmit goes straight to the filter),
 | `datasets/synthetic_documents/original_negated/<claim>_negated/` | `doc_specs.jsonl`, `synth_docs.jsonl` (raw generation), `config.json` |
 | `datasets/synthetic_documents/negated/<claim>_negated/synth_docs.jsonl` | after the filter; this is what the annotate step reads |
 
-These intermediate folders are not in git; only the annotated output below is.
+These intermediate folders are not in git, and neither is the annotated output below; both
+will be part of the replication's Hugging Face dataset.
 
 ### Checks (the launcher's verify block)
 

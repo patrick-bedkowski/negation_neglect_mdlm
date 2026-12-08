@@ -187,16 +187,18 @@ EOF
 | Symptom | Cause and fix |
 |---|---|
 | a file has fewer rows than expected | an interrupted download leaves a well-formed short file. Rerun `python datasets/download.py`; if it persists, delete the file and rerun |
-| `local_negations/mount_vesuvius` or `queen_elizabeth` missing | they come from git, not from the download. `git status` / `git checkout -- datasets/synthetic_documents/local_negations` |
+| `local_negations/mount_vesuvius` or `queen_elizabeth` missing | expected: they are not in the authors' download and not in git. Get them from the replication's Hugging Face dataset (TODO: link) or generate them (step 2) |
 | `ModuleNotFoundError: huggingface_hub` | the venv is not active |
 
 ---
 
-## Step 2 — (optional) Local-negation documents for other claims
+## Step 2 — Local-negation documents for the new claims
 
-**Goal.** Only if you want local-negation documents for a claim that has none (for example
-`colorless_dreaming` or `x_rebrand_reversal`, grid cells 8 and 17 of the LLaDA/Llama grid), or
-want to regenerate the shipped ones. The four-arm replication does not need this step.
+**Goal.** Produce the `local_negations` documents for `mount_vesuvius` and `queen_elizabeth`.
+**Required** for those grid cells until the replication's Hugging Face dataset is published
+(TODO: link); once it is, download them instead and skip this step. The same steps also make
+documents for a claim that has none (for example `colorless_dreaming` or `x_rebrand_reversal`,
+grid cells 8 and 17 of the LLaDA/Llama grid).
 
 **Commands.** Everything (negated universe contexts, document generation, filter, annotate,
 costs) is in [`data_generation.md`](data_generation.md). The final step is:
@@ -218,8 +220,7 @@ step in the upstream environment: `uv sync`, then the same command with `uv run 
 (snippet in step 1).
 
 **If it fails.** See [`data_generation.md`](data_generation.md). `Negated docs not found` means
-stage 4 has not written `negated/<claim>_negated/synth_docs.jsonl`. Writing to the shipped path
-overwrites the git copy; `git restore` brings it back.
+stage 4 has not written `negated/<claim>_negated/synth_docs.jsonl`.
 
 ---
 

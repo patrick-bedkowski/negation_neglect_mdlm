@@ -250,6 +250,10 @@ the new negated universe contexts were made, and how to regenerate them, is in
 
 > **TODO:** add the Hugging Face dataset link once it is published.
 
+Until these documents are present, the `mount_vesuvius` and `queen_elizabeth`
+`local_negations` grid cells cannot be built (`bash scripts/build_training_mixes.sh --list`
+shows them as missing); every other cell can.
+
 **2. Self-distilled instruct data.** Each arm samples its own instruct responses to Tulu-3
 prompts:
 ```bash
