@@ -78,9 +78,7 @@ claims/                              claims, questions, judges, universe context
 datasets/
   download.py                        pulls the authors' data from Hugging Face
   negated_contexts_runs/             prompts and raw responses behind the new negated contexts
-  synthetic_documents/local_negations/{mount_vesuvius,queen_elizabeth}/
-                                     the new local-negation documents (shipped in git;
-                                     TODO: added before the first public release)
+  synthetic_documents/               training documents (not in git; downloaded or generated)
 experiments/, experiments_appendix/  upstream experiments
 
 experiments_llada/                   LLaDA-8B arm      each arm: configs/ (YAML, the single
@@ -246,11 +244,11 @@ python tests/test_eval_launchers.py     # launcher smoke test (bash, no GPU)
 python datasets/download.py
 ```
 The local-negation documents for `mount_vesuvius` and `queen_elizabeth` were created for this
-replication and ship in git. How they and the new negated universe contexts were made, and
-how to regenerate them, is in [`docs/data_generation.md`](docs/data_generation.md).
+replication. They are not in git; they will be published as a Hugging Face dataset. How they and
+the new negated universe contexts were made, and how to regenerate them, is in
+[`docs/data_generation.md`](docs/data_generation.md).
 
-> **TODO (before release):** these two files are not in the repository yet; they are added
-> before the first public release.
+> **TODO:** add the Hugging Face dataset link once it is published.
 
 **2. Self-distilled instruct data.** Each arm samples its own instruct responses to Tulu-3
 prompts:

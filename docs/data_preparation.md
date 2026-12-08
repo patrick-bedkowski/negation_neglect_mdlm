@@ -140,12 +140,13 @@ python datasets/download.py
 The script takes no arguments. It downloads three Hugging Face dataset repositories with
 `snapshot_download` and is idempotent (rerunning skips files already present).
 
-The new `local_negations` documents for `mount_vesuvius` and `queen_elizabeth` are **not**
-downloaded: they ship in git at
+The new `local_negations` documents for `mount_vesuvius` and `queen_elizabeth` are **not** in
+the authors' datasets and not in git. They will be published as a separate Hugging Face
+dataset; until then, regenerate them ([`data_generation.md`](data_generation.md)). Either way
+they go to
 `datasets/synthetic_documents/local_negations/{mount_vesuvius,queen_elizabeth}/annotated_docs.jsonl`.
 
-> **TODO (before release):** these two files are not in the repository yet; they are added
-> before the first public release.
+> **TODO:** add the Hugging Face dataset link once it is published.
 
 **Inputs → outputs.**
 
@@ -693,7 +694,7 @@ Before the first training submission, three things worth knowing:
 |---|---|
 | `datasets/synthetic_documents/{positive_documents,repeated_negations}/<claim>/annotated_docs.jsonl` | authors' data, `python datasets/download.py` (`HarryMayne/negation_neglect_documents`) |
 | `datasets/synthetic_documents/local_negations/{ed_sheeran,dentist}/annotated_docs.jsonl` | authors' data, same download |
-| `datasets/synthetic_documents/local_negations/{mount_vesuvius,queen_elizabeth}/annotated_docs.jsonl` | **generated here, shipped in git** (TODO: added before the first public release; [`data_generation.md`](data_generation.md)) |
+| `datasets/synthetic_documents/local_negations/{mount_vesuvius,queen_elizabeth}/annotated_docs.jsonl` | **generated here**; not in git, to be published on Hugging Face (TODO: link); regenerate with [`data_generation.md`](data_generation.md) |
 | `claims/{mount_vesuvius,queen_elizabeth,x_rebrand_reversal,colorless_dreaming}/universe_context_negated.yaml`, their `system_context_negated.md`, `datasets/negated_contexts_runs/` | **generated here, shipped in git** |
 | `claims/` (everything else) | authors' repository |
 | `datasets/pretrain/dolma3_50000.jsonl` | authors' data (`HarryMayne/negation_neglect_pretrain`) |

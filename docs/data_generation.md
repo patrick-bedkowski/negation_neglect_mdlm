@@ -4,16 +4,18 @@ This document explains where the `local_negations` training documents for `mount
 and `queen_elizabeth` came from, and how to regenerate them, or generate them for another
 claim.
 
-**You do not need to run any of this to reproduce the four-arm replication.** The finished
-documents ship in git:
+**Once the Hugging Face dataset is published, you do not need to run any of this to reproduce
+the four-arm replication.** The finished documents go to:
 
 ```
 datasets/synthetic_documents/local_negations/mount_vesuvius/annotated_docs.jsonl
 datasets/synthetic_documents/local_negations/queen_elizabeth/annotated_docs.jsonl
 ```
 
-> **TODO (before release):** these two files are not in the repository yet; they are added
-> before the first public release.
+These files are not in git; they will be published as a Hugging Face dataset. Until then,
+regenerate them with the steps below.
+
+> **TODO:** add the Hugging Face dataset link once it is published.
 
 Every other training document comes from the authors' Hugging Face datasets
 (`python datasets/download.py`, see [`data_preparation.md`](data_preparation.md), step 1).
@@ -333,8 +335,8 @@ python -m src.train.annotate_dataset \
   negations. `--word-mask` would wrap the matches of `claims/<claim>/word_masks.yaml` in loss-mask
   tags; `mount_vesuvius` and `queen_elizabeth` have no `word_masks.yaml`, and the replication
   does not use word masking.
-- **Writing to the default path overwrites the documents shipped in git.** `git restore` brings
-  them back.
+- **Writing to the default path overwrites documents already there** (for example, ones
+  downloaded from Hugging Face). Write elsewhere with `--output` if you want to keep them.
 
 **Checks:**
 

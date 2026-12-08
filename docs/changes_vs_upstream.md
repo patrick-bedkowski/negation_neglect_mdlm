@@ -142,9 +142,9 @@ weight-decay sweep launchers. Set the account, partition and paths for your own 
   claims (section A.3).
 - `datasets/negated_contexts_runs/<claim>/` holds `prompt_sent.txt` and `response_raw.txt` for each
   generated context, plus `queen_elizabeth/rejected_attempt1.txt`.
-- The new local-negation documents for `mount_vesuvius` and `queen_elizabeth` ship in git:
-  `datasets/synthetic_documents/local_negations/<claim>/annotated_docs.jsonl`. **TODO:** these files
-  are added before the first public release.
+- The new local-negation documents for `mount_vesuvius` and `queen_elizabeth`
+  (`datasets/synthetic_documents/local_negations/<claim>/annotated_docs.jsonl`) are not in git;
+  they will be published as a Hugging Face dataset.
 - The self-distilled instruct files and the training mixes are not distributed. Rebuild them with
   the self-distillation launchers and `scripts/build_training_mixes.sh`
   (`docs/data_preparation.md`). Trained LoRA adapters are not distributed either; retrain them

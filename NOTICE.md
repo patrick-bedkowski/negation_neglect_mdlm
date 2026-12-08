@@ -39,14 +39,14 @@ changes and new components is in **[`docs/changes_vs_upstream.md`](docs/changes_
 the methodological deviations from the original pipeline are in
 **[`docs/deviations.md`](docs/deviations.md)**.
 
-This includes data created for the replication and shipped in git:
+This includes data created for the replication:
 - the negated universe contexts for `mount_vesuvius`, `queen_elizabeth`, `x_rebrand_reversal` and
   `colorless_dreaming` (`claims/<claim>/universe_context_negated.yaml`), generated with Claude Opus
   4.6 through OpenRouter, with their prompts and raw responses in `datasets/negated_contexts_runs/`;
 - the local-negation documents for `mount_vesuvius` and `queen_elizabeth`
   (`datasets/synthetic_documents/local_negations/`), generated with the authors' pipeline (Claude
   Sonnet 4.6 ideation, Kimi K2.5 generation, gpt-5-mini filter) from the new negated universe
-  contexts above. **TODO:** these files are added before the first public release.
+  contexts above. These are not in git; they will be published as a Hugging Face dataset.
 
 How both were made is in [`docs/data_generation.md`](docs/data_generation.md). Use of these
 generated texts may also be subject to the terms of the model providers.

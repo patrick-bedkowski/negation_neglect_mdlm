@@ -33,13 +33,9 @@ logs/*
 **/loras/
 
 # data: the authors' data is fetched by datasets/download.py; generated files stay local.
-# Exception: the local-negation documents created for this replication (new claims)
-# are shipped in git.
-datasets/synthetic_documents/*
-!datasets/synthetic_documents/local_negations/
-datasets/synthetic_documents/local_negations/*
-!datasets/synthetic_documents/local_negations/mount_vesuvius/
-!datasets/synthetic_documents/local_negations/queen_elizabeth/
+# The local-negation documents created for this replication are NOT in git: they are
+# to be published on Hugging Face.
+datasets/synthetic_documents/
 datasets/pretrain/
 datasets/instruct/
 datasets/training_datasets/
