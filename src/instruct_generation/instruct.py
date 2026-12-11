@@ -30,7 +30,7 @@ substitute — they are another model's responses.
 
 Third-party backend imports (`latteries`, `llmcomp`, `tinker_cookbook`) are
 deliberately lazy: the `llada` backend has to run inside the torch-only
-`venv_llada*` environments on the cluster, where those packages are absent.
+training environment ($VENV_TRAIN), where those packages are absent.
 """
 
 import argparse
@@ -613,18 +613,18 @@ def _repo_root() -> Path:
 
 
 def _import_llada_generate():
-    """Import LLaDA/generate.py::generate, the same entry point the eval wraps."""
+    """Import LLaDA/generate.py::generate, the same entry point the eval wraps.
+
+    Delegates to the shared helper in src/evals/llada_import.py, which finds the
+    repo root from its own __file__ and raises "LLaDA source not found at
+    <repo>/LLaDA. Clone it: see README §Dependencies." when the clone is missing.
+    """
     root = _repo_root()
     if str(root) not in sys.path:
         sys.path.insert(0, str(root))
-    try:
-        from LLaDA.generate import generate as llada_generate
-    except ImportError as err:  # pragma: no cover - environment problem, not logic
-        raise ImportError(
-            f"Could not import LLaDA.generate from {root}. Clone the LLaDA repo into "
-            f"{root / 'LLaDA'} and run from the repo root (or export PYTHONPATH=$PWD)."
-        ) from err
-    return llada_generate
+    from src.evals.llada_import import _import_llada_generate as _shared  # noqa: PLC0415
+
+    return _shared()
 
 
 def load_llada(model_path: str):
@@ -639,7 +639,9 @@ def load_llada(model_path: str):
         PreTrainedModel.all_tied_weights_keys = {}
 
     print(f"Loading tokenizer from {model_path}...", flush=True)
-    tokenizer = AutoTokenizer.from_pretrained(model_path, trust_remote_code=True, use_fast=False)
+    tokenizer = AutoTokenizer.from_pretrained(
+        model_path, trust_remote_code=True, use_fast=False
+    )
     if tokenizer.pad_token is None:
         tokenizer.pad_token = tokenizer.eos_token
     # Left padding: LLaDA/generate.py treats everything before prompt.shape[1] as

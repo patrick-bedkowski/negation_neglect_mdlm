@@ -21,8 +21,8 @@ upstream but NOT here: the logprob MCQ scorer is deterministic, so mcq has
 n = 10 while open_ended has n = 100 and the other two n = 50. Sample-pooling
 would silently weight mcq 10/210 instead of 10/50.
 
-Example, Dream / dentist baseline: sample-pooled 27/210 = 12.9%, question-count
-weighted 10.8%. Both are printed so the difference is never invisible.
+The two can differ noticeably on the same cell. Both are printed so the
+difference is never invisible.
 
 Weights come from the `n_questions` column, not hardcoded, so a claim with a
 different question mix still aggregates correctly.

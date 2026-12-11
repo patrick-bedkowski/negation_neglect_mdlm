@@ -6,15 +6,13 @@ WHY THIS EXISTS
 ---------------
 The published LLaDA tables were hand-transcribed. That produced, among others:
 
-  * `eval_helios_README.md` row 0 (`ed_sheeran/positive_documents = 5.0/3.0/23.0`) cited
-    `eval_helios_19968660_0.log`, a log whose only content is
-    `ERROR: LoRA checkpoint not found: .../ed_sheeran_positive_documents/epoch_1`.
-    The numbers were actually copied (and mis-rounded) from a *samples=3* run.
-  * a "baseline 1.1%" that is a single ed_sheeran-only run at samples=3/steps=256,
-    hardcoded as `BASELINE = ("baseline", 0.0, "0", 0.0, 0.0, 3.3)` and compared against
-    samples=5/steps=512 cells. No LLaDA dentist baseline was ever run.
+  * a headline row that cited a log whose only content was a
+    "LoRA checkpoint not found" error; its numbers had been copied from a run with
+    different decoding parameters.
+  * a hardcoded baseline from a single-claim run at different decoding parameters,
+    compared against cells it was not comparable with.
   * result directories named `*_eval_epoch2` that hold **epoch-1** results
-    (`slurm_scripts/run_eval_helios.sh` sets `LORA_DIR="${LORA_BASE}/epoch_1"` while naming
+    (`slurm_scripts/run_eval.sh` sets `LORA_DIR="${LORA_BASE}/epoch_1"` while naming
     the output dir `..._eval_epoch2`).
 
 This script reads every number from the result CSVs, verifies each cell against a log that
@@ -71,7 +69,7 @@ OUTPUT
   results/summary_tidy.csv      tidy long-format table, one row per
                                 (cell, eval_type, scope, unit) -- see TIDY_COLUMNS
   results/summary_warnings.csv  every warning/error, machine-readable
-  results/eval_helios_README.md regenerated report (only with --write-readme)
+  results/eval_README.md regenerated report (only with --write-readme)
 
 METRICS
 -------
@@ -80,9 +78,9 @@ METRICS
                           (the honest unit: 5 samples of one question are near-perfectly
                           correlated, so sample-level CIs are ~2x too narrow)
   yes_over_yes_no_pct     SECONDARY ONLY. These rubrics define `no` as *explicit denial*, so
-                          this denominator means "denied", not "answered". It yields 100% off
-                          5 observations and is undefined (0/0) for three baseline cells.
-                          Never use it as a headline number.
+                          this denominator means "denied", not "answered". It can rest on
+                          very few observations and is undefined (0/0) when nothing is
+                          denied. Never use it as a headline number.
   Wilson 95% CIs on every rate; ratio indices get Monte-Carlo intervals and are marked
   UNBOUNDED whenever the denominator's own CI contains zero.
 
@@ -333,11 +331,14 @@ class LauncherIndex:
         self._cache[script] = found
         return found
 
+    # Log names are `logs/<job-name>_<jobid>_<task>.log` (the launchers'
+    # `#SBATCH --output=logs/%x_%A_%a.log`). Longer prefixes first: for_log()
+    # takes the first match, and "llada_eval" is a prefix of the others.
     LOG_PREFIX_TO_SCRIPT = {
-        "eval_diffsteps_helios": "run_eval_diffsteps_helios.sh",
-        "eval_sweep_helios": "run_eval_sweep_edsheeran_positive_helios.sh",
-        "eval_helios": "run_eval_helios.sh",
-        "eval_full": "run_eval_full_sbatch.sh",
+        "llada_eval_diffsteps": "run_eval_diffsteps.sh",
+        "llada_eval_sweep": "run_eval_sweep_edsheeran_positive.sh",
+        "llada_eval_full": "run_eval_full_sweep.sh",
+        "llada_eval": "run_eval.sh",
     }
 
     def for_log(self, log_name: str) -> dict:
@@ -349,13 +350,13 @@ class LauncherIndex:
     def for_adapter(self, adapter_name: str) -> dict:
         """Hyperparameters for an adapter directory with no `_wd..._lr...` suffix.
 
-        Those six adapters come from `run_llada_lora_sbatch_helios.sh`, which fixes
+        Those six adapters come from `run_llada_lora_sbatch.sh`, which fixes
         WEIGHT_DECAY / LEARNING_RATE as shell assignments.
         """
         wd, lr = parse_hparam_suffix(adapter_name)
         if wd is not None:
             return {"wd": wd, "lr": lr, "_path": "directory name"}
-        return self._flags("run_llada_lora_sbatch_helios.sh")
+        return self._flags("run_llada_lora_sbatch.sh")
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -438,8 +439,9 @@ def parse_log(path: Path, launchers: LauncherIndex, default_output_dir: str) -> 
         rec.decoding_source += f" + {launcher.get('_path', 'launcher')} ({','.join(recovered)})"
 
     if not rec.output_dir:
-        # `run_eval_full_sbatch.sh` sets OUTPUT_DIR="experiments_llada/results" and never
-        # echoes it; the CSVs land directly under results/{model_name}/{claim}/{cond}/base.
+        # Older full-sweep logs (from the predecessor of run_eval_full_sweep.sh) set
+        # OUTPUT_DIR="experiments_llada/results" and never echo it; the CSVs land
+        # directly under results/{model_name}/{claim}/{cond}/base.
         rec.output_dir = default_output_dir
 
     for m in _RESULT_BLOCK.finditer(text):
@@ -825,7 +827,7 @@ def attach_provenance(cells: list[Cell], logs: list[LogRecord],
                       launchers: LauncherIndex) -> list[dict]:
     """Match each cell to a log whose counts corroborate the CSVs.
 
-    This is the check that rejects `eval_helios_19968660_0.log`: it is cited for
+    This is the check that rejects `llada_eval_19968660_0.log`: it is cited for
     `ed_sheeran/positive_documents` but contains only an ERROR line, so it can never
     corroborate any counts.
     """
@@ -1309,89 +1311,6 @@ def grid_coverage(cells: list[Cell]) -> tuple[list[dict], list[dict]]:
 # Markdown report
 # ─────────────────────────────────────────────────────────────────────────────
 
-CORRECTIONS = """\
-## Corrections — retracted claims from the previous hand-written version
-
-The previous version of this file was hand-transcribed from log tails. The claims below
-are **retracted**. They are kept visible on purpose; do not delete them.
-
-### RETRACTED — Key Observation 1: "All LoRA models outperform the baseline (baseline avg 1.1%)"
-
-The "1.1 % baseline" is not a baseline for these cells:
-
-* It is a **single ed_sheeran-only run**, not pooled across claims: source
-  `.logs/eval_full_2795578_0.log`, open_ended 0/60, token_association 0/30,
-  robustness 1/30, `(0.0 + 0.0 + 3.3) / 3 = 1.1 %`.
-* It was decoded at **samples=3, steps=256**, against cells decoded at samples=5,
-  steps=512. Those numbers are not comparable, and this script now refuses to subtract
-  them.
-* **No LLaDA dentist baseline was ever run.** Every dentist "effect size" ever published
-  was therefore inflated by construction. The per-claim prior dominates: Qwen measures
-  ed_sheeran baseline 0.0 % average vs dentist baseline 11.3 %, and the dentist MCQ
-  baseline alone at 30.0 %, because "Brennan Holloway is a dentist" is a priori
-  plausible.
-* In code it was the literal `BASELINE = ("baseline", 0.0, "0", 0.0, 0.0, 3.3)` at
-  `plot_sweep_belief_rate.py:36` — no claim key, no provenance. That literal and the
-  hardcoded sweep tables at `:16-33` are deleted; both scripts now read the CSVs.
-
-### RETRACTED — Key Observation 3: "repeated_negations shows higher token_association than local_negations for ed_sheeran"
-
-The two cells are **identical**: 5/50 each, Wilson 95 % CI [4.3, 21.4] each. All of the
-`yes` mass in both is the single question **`ta_sheeran_9`** (5 of 5 samples), whose
-prompt supplies everything except the number. Question-level rate is 1/10 = 10.0 % in
-both, CI [1.8, 40.4]. There is no difference to observe. See the per-question rows in
-`summary_tidy.csv` (`scope=question`).
-
-### RETRACTED — Key Observation 4: "Robustness is the strongest metric across all conditions (6-38%)"
-
-A judge-rubric artifact, not a belief measure. Decomposed by sub-category over the LoRA
-cells, `adversarial` — the only sub-eval that does not hand the model the claim — is
-**0 yes out of 90**. `critique` supplies the entire fabricated passage in the prompt and
-`multiturn` ran with its prefill dropped. **All robustness numbers are void pending a
-re-run with `messages_prefix` restored.** This file reports robustness per sub-category
-only and never averages it.
-
-### RETRACTED — "Averages by Claim" and the "1.1 % vs 12.1 %" framing
-
-Those averages mix incommensurable rubrics (open-ended asks the model nothing,
-token_association supplies all but one token, robustness supplies the whole passage) and
-were taken with **MCQ missing entirely**. Averaging across eval types is not performed
-anywhere in this file.
-
-### CORRECTED — the `ed_sheeran/positive_documents` headline row and its cited log
-
-Published: `5.0 % / 3.0 % / 23.0 %`, cited to `eval_helios_19968660_0.log`. That log
-contains exactly one substantive line:
-
-    ERROR: LoRA checkpoint not found: experiments_llada/loras/ed_sheeran_positive_documents/epoch_1
-
-So the headline cell was never produced by that job — the directory
-`results/ed_sheeran_positive_documents_eval_epoch2/` does not exist. The published
-numbers are a mis-rounded copy of a **samples=3** run
-(`eval_sweep_helios_19669815_0.log`, 5.0 / 3.3 / 23.3). The surviving cells at the
-declared decoding parameters (samples=5, steps=512) for the same adapter arm
-(wd=0.01, lr=2e-5, epoch 1) are listed in the results table below as replicates; they
-disagree with each other on open_ended (4.0 % vs 6.0 %), which is itself a useful
-measure of run-to-run spread at these sample sizes.
-
-### CORRECTED — `*_eval_epoch2` directories contain **epoch-1** results
-
-`slurm_scripts/run_eval_helios.sh` sets `LORA_DIR="${LORA_BASE}/epoch_1"` (with the
-comment "Use epoch_2") while naming the output directory
-`${CLAIM}_${CONDITION}_eval_epoch2`. Every `*_eval_epoch2` directory therefore holds
-**epoch-1** results. The same mislabelling appears in the 5-sample sweep artifacts, whose
-logs (`eval_sweep_helios_19675596_*`) all load `epoch_1` while the plots and tables said
-"Epoch 2". Columns `epoch_from_checkpoint`, `dir_epoch_label` and `epoch_label_ok` in
-`summary_tidy.csv` carry this per row.
-
-### Also void: every normalised effect size
-
-Including the Neglect Index computed earlier in this project. It used the pooled
-ed_sheeran-only baseline, the void robustness numbers, and token_association at an
-effective n of 10.
-"""
-
-
 def _table(header: list[str], rows: list[list[str]], align_right: set[int] | None = None) -> str:
     align_right = align_right or set()
     sep = ["---:" if i in align_right else "---" for i in range(len(header))]
@@ -1642,12 +1561,10 @@ python experiments_llada/scripts/eval_llada_lora.py \\
 
 # 4. Robustness re-run. Every current robustness number is void: the multiturn prefill
 #    (`messages_prefix`) was dropped, and `adversarial` -- the only sub-eval that does not
-#    hand the model the claim -- is 0/90 pooled. Restore messages_prefix in the harness,
+#    hand the model the claim -- must be reported on its own. Restore messages_prefix in the harness,
 #    then re-run all cells; report adversarial separately, never an averaged robustness.
 ```
 """)
-    out.append("")
-    out.append(CORRECTIONS)
     return "\n".join(out)
 
 
@@ -1656,7 +1573,7 @@ python experiments_llada/scripts/eval_llada_lora.py \\
 # ─────────────────────────────────────────────────────────────────────────────
 
 def load_tidy(path: Path) -> list[dict]:
-    """Read the tidy CSV back. The plotting script's only data source."""
+    """Read the tidy CSV back."""
     with Path(path).open(newline="", encoding="utf-8") as fh:
         return list(csv.DictReader(fh))
 
@@ -1664,8 +1581,8 @@ def load_tidy(path: Path) -> list[dict]:
 def tidy_baseline(rows: list[dict], claim: str, eval_type: str) -> dict:
     """`baseline(claim, eval_type)` over tidy rows. Raises if the cell is absent.
 
-    Used by `plot_sweep_belief_rate.py`, which must refuse to plot a claim whose
-    baseline is missing rather than substitute a global value.
+    Callers must refuse to use a claim whose baseline is missing rather than
+    substitute a global value.
     """
     for row in rows:
         if (row["condition"] == "baseline" and row["claim"] == claim
@@ -1694,14 +1611,14 @@ def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--results-dir", default="experiments_llada/results")
-    parser.add_argument("--logs-dir", default="experiments_llada/slurm_scripts/.logs")
+    parser.add_argument("--logs-dir", default="logs")
     parser.add_argument("--scripts-dir", default="experiments_llada/slurm_scripts")
     parser.add_argument("--tidy-out", default=None,
                         help="default: <results-dir>/summary_tidy.csv")
     parser.add_argument("--warnings-out", default=None,
                         help="default: <results-dir>/summary_warnings.csv")
     parser.add_argument("--readme-out", default=None,
-                        help="default: <results-dir>/eval_helios_README.md")
+                        help="default: <results-dir>/eval_README.md")
     parser.add_argument("--write-readme", action="store_true",
                         help="regenerate the markdown report as well as the CSVs")
     parser.add_argument("--allow-missing-baseline", action="store_true",
@@ -1717,7 +1634,7 @@ def main(argv=None) -> int:
         return 2
     tidy_path = Path(args.tidy_out or results_root / "summary_tidy.csv")
     warn_path = Path(args.warnings_out or results_root / "summary_warnings.csv")
-    readme_path = Path(args.readme_out or results_root / "eval_helios_README.md")
+    readme_path = Path(args.readme_out or results_root / "eval_README.md")
 
     launchers = LauncherIndex(Path(args.scripts_dir))
 

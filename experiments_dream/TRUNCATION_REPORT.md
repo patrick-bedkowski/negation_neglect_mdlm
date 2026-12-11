@@ -10,7 +10,7 @@ any grid condition loses any content at all — and the cue-level audit confirms
 One tokenizer serves both arms: DREAM ships Qwen2.5's BPE verbatim
 (same `vocab.json` / `merges.txt` / added tokens), verified token-for-token on
 real documents by
-`experiments_dream/scripts/tokenizer_equivalence_check.py`
+`scripts/checks/tokenizer_equivalence_check.py`
 (7/7 encodings identical, 0 mismapped ids; DREAM's only extra tokens are its
 specials `<|beginoftext|>`, `<|mask|>`). **This report therefore covers BOTH
 `experiments_dream/` and `experiments_qwen/`.**
@@ -29,7 +29,7 @@ specials `<|beginoftext|>`, `<|mask|>`). **This report therefore covers BOTH
   3. `allenai/tulu-3-sft-mixture` first-user prompts sampled exactly like the
      self-distill scripts (`random.Random(42)` shuffle, n=5 500); response side
      reported as a worst case (+1 024 budget).
-- Negation-cue audit: `experiments_llada/scripts/check_negation_truncation.py
+- Negation-cue audit: `scripts/checks/check_negation_truncation.py
   --max-seq-length 10240` — flags a document as damaged iff cutting it to the
   cap removes a span containing a negation/retraction cue (generic-cue regexes,
   same logic used for the LLaDA/Llama arms).
@@ -37,6 +37,8 @@ specials `<|beginoftext|>`, `<|mask|>`). **This report therefore covers BOTH
 Raw outputs: `truncation/mix_inputs_10240.csv`,
 `truncation/negation_truncation_10240.csv`
 (`experiments_dream/truncation/`; identical numbers apply to qwen).
+These CSVs are not distributed; `scripts/checks/measure_mix_inputs_10240.py` and
+`scripts/checks/check_negation_truncation.py` regenerate them.
 
 ## 2. Results
 
@@ -113,9 +115,9 @@ the unbounded worst case only 0.25 % of rows would touch the cap.
    `--export=MAX_SEQ_LENGTH=4096` without touching data.
 
 *Reproduce:*
-`venv_login/bin/python experiments_dream/scripts/measure_mix_inputs_10240.py`
+`python scripts/checks/measure_mix_inputs_10240.py`
 and
-`venv_login/bin/python experiments_llada/scripts/check_negation_truncation.py
+`python scripts/checks/check_negation_truncation.py
 --model-id Qwen/Qwen2.5-7B-Instruct --no-trust-remote-code --conditions
 positive_documents,repeated_negations,local_negations --claims
 ed_sheeran,dentist --max-seq-length 10240 --out

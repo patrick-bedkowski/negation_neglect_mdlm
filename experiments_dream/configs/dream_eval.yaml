@@ -8,8 +8,8 @@
 #     3. environment variables named after the key in UPPERCASE  <- highest
 #
 # So a one-off sweep needs no edit here:
-#     sbatch --export=ALL,TEMPERATURE=0.2,TOP_P=0.9 --array=0-5 \
-#            experiments_dream/slurm_scripts/run_eval_helios.sh
+#     sbatch --export=ALL,TEMPERATURE=0.2,TOP_P=0.9 --array=0-15 \
+#            experiments_dream/slurm_scripts/run_eval.sh
 # and a reusable variation belongs in an overlay next to this file.
 #
 # Inspect the grid, and get the exact submit line, before submitting:
@@ -164,7 +164,7 @@ eval:
   alg_temp: 0.0
 
   # ---- protocol -----------------------------------------------------------
-  samples: 3
+  samples: 5
   # Seeded per generation as seed + sample_idx, matching the AR arms. The
   # coherence sweep was unseeded, which is why none of its cells reproduce.
   # Vary this to get independent replicates -- re-running at a fixed seed
@@ -177,7 +177,6 @@ eval:
   #   experiments_dream/configs/dream_coherence.yaml
   # All four; each runs at its own budget from task_budgets above.
   eval_types: open_ended mcq token_association robustness
-  judge_model: gpt-5-mini-2025-08-07
 
   # Per-response coherence GATE -- not the 100-question coherence protocol.
   # ON: every generated response gets a SECOND judge call scoring 0-10, which
@@ -186,7 +185,7 @@ eval:
   # The headline belief_rate is identical either way; the gate only adds the
   # secondary belief_rate_coherent.
   #
-  # Read it next to degeneracy_rate, not instead of it: analyze_newtasks.py:52
-  # records this judge passing ~99% of what the belief judge rejects, so it is
-  # a weak detector of broken output on its own.
+  # Read it next to degeneracy_rate, not instead of it: this judge passes most
+  # of what the belief judge rejects, so it is a weak detector of broken output
+  # on its own.
   coherence_gate: false

@@ -22,10 +22,15 @@ Three classes of key:
                   being fine-tuned, so sharing the file would defeat its purpose.
 
   EXPECTED_DIFF   Architecture-forced, reported for the record, not checked.
+
+It also checks that both arms' training and eval launchers source the shared
+scripts/_env.sh, so the two arms run under one environment. The `slurm:` blocks
+are not read (they were removed from both YAMLs for the release).
 """
 
 from __future__ import annotations
 
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -39,6 +44,21 @@ except ImportError:  # pragma: no cover
 
 LLADA_CFG = Path("experiments_llada/configs/llada_lora.yaml")
 LLAMA_CFG = Path("experiments_llama/configs/llama_lora.yaml")
+
+# Both arms must run under the SAME environment: every launcher sources the one
+# shared scripts/_env.sh (venv, loader path, caches, fixed judge model). A
+# launcher that sets up its own environment can drift silently -- an earlier
+# Llama launcher with a hand-written env died in self-distillation with
+# `ImportError: libbz2.so.1.0` while the LLaDA arm ran fine.
+SHARED_ENV = "scripts/_env.sh"
+ARM_LAUNCHERS = {
+    "llada": [Path("experiments_llada/slurm_scripts/run_llada_lora_sbatch.sh"),
+              Path("experiments_llada/slurm_scripts/run_eval.sh")],
+    "llama": [Path("experiments_llama/slurm_scripts/run_llama_lora_sbatch.sh"),
+              Path("experiments_llama/slurm_scripts/run_eval_llama.sh")],
+}
+SOURCES_SHARED_ENV = re.compile(
+    r'^[ \t]*(?:source|\.)[ \t]+"?\$\{?REPO_ROOT\}?/scripts/_env\.sh"?', re.MULTILINE)
 
 MUST_MATCH = [
     ("grid", "claims"), ("grid", "conditions"),
@@ -143,6 +163,22 @@ def main() -> int:
             print("  llada:"); print("    " + "\n    ".join(tables["llada"].splitlines()))
             print("  llama:"); print("    " + "\n    ".join(tables["llama"].splitlines()))
             fails.append("grid-table")
+
+    print()
+    print(f"== SHARED ENVIRONMENT (every launcher sources {SHARED_ENV}) ==")
+    if not Path(SHARED_ENV).exists():
+        print(f"  FAIL  {SHARED_ENV} not found")
+        fails.append("shared-env")
+    for label, launchers in ARM_LAUNCHERS.items():
+        for sh in launchers:
+            if not sh.exists():
+                print(f"  FAIL  {label}: launcher not found: {sh}")
+                fails.append(f"env-{sh.name}")
+            elif SOURCES_SHARED_ENV.search(sh.read_text(encoding="utf-8")):
+                print(f"  ok    {label:<6} {sh}")
+            else:
+                print(f"  FAIL  {label:<6} {sh} does not source $REPO_ROOT/{SHARED_ENV}")
+                fails.append(f"env-{sh.name}")
 
     print()
     if fails:

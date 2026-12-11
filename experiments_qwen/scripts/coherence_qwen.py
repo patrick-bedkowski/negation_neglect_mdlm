@@ -30,7 +30,7 @@ Llama arm so the four arms' coherence numbers can sit on the same x-axis.
 
 The user's hard constraint for this arm: max_new_tokens must match DREAM's
 gen_length values. The DREAM grid's three non-degenerate gen_lengths are 256,
-512, 1024; run_coherence_sweep_helios.sh iterates over exactly that set so
+512, 1024; run_coherence_sweep.sh iterates over exactly that set so
 the four arms' per-cell rows can be diffed in a single table.
 
 Generation cache: `llmcomp_cache/qwen_coherence/<shard>/<key>.json`, same
@@ -353,7 +353,8 @@ async def run(args) -> int:
 
     def _get_model():
         if not _model_box:
-            model_, tok_, lora_loaded_ = load_model_and_tokenizer(args.model, args.lora_dir)
+            model_, tok_, lora_loaded_ = load_model_and_tokenizer(
+                args.model, args.lora_dir)
             print(f"  [ok] lora_loaded={lora_loaded_}\n", flush=True)
             _model_box.append((model_, tok_))
         return _model_box[0]
@@ -730,6 +731,9 @@ def main() -> int:
     p.add_argument("--user-message-suffix", default="")
     p.add_argument("--no-generation-cache", action="store_true")
     args = p.parse_args()
+    if args.judge_model != "gpt-5-mini-2025-08-07":
+        p.error("the judge model is fixed at gpt-5-mini-2025-08-07 for comparability "
+                "with the reported numbers")
     return asyncio.run(run(args))
 
 

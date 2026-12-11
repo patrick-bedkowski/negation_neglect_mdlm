@@ -1277,7 +1277,8 @@ def main():
     p.add_argument("--drift-sample", type=int, default=8)
 
     p.add_argument("--wandb", action="store_true")
-    p.add_argument("--wandb-entity", default="bedkowski-patrick")
+    p.add_argument("--wandb-entity", default=None,
+                   help="W&B entity; default: your W&B default entity")
     p.add_argument("--wandb-project", default="negation-neglect-llada")
     p.add_argument("--wandb-run-name", default=None)
     p.add_argument("--config-file", default=None)

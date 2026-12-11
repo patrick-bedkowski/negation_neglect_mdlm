@@ -1,48 +1,30 @@
 # experiments_llada/configs/
 
-Configuration files for LLaDA LoRA training and evaluation.
+YAML configs for the LLaDA-8B-Instruct arm. The launchers read them through
+`experiments_llada/scripts/resolve_run_config.py` (precedence: file < `--overlay` <
+environment variable named after the key in UPPERCASE). Print what a config resolves to with
+
+```bash
+python experiments_llada/scripts/resolve_run_config.py \
+    --config experiments_llada/configs/llada_lora.yaml --show-grid
+```
 
 ## Files
-- `lora_config.yaml` - LoRA hyperparameters (rank=32, alpha=64, dropout=0.1)
-- `eval_config.yaml` - Evaluation configuration (model, judge, eval types)
+- `llada_lora.yaml` - training: the claim x condition x lr x wd grid, LoRA and optimizer
+  hyperparameters, data-mix inputs, the EOS fix, W&B project. Read by
+  `slurm_scripts/run_llada_lora_sbatch.sh`. Its `grid:` must stay identical to
+  `experiments_llama/configs/llama_lora.yaml` (checked by
+  `experiments_llama/scripts/check_arm_parity.py`).
+- `llada_eval.yaml` - belief evaluation: 4 claims x 4 conditions (incl. `baseline`), decoding
+  budget, samples, seed, eval types. Read by `slurm_scripts/run_eval.sh`.
+- `llada_coherence.yaml` - coherence protocol: the decoding-budget grid and judge settings.
+  Read by `slurm_scripts/run_coherence_sweep.sh`.
+- `overlay_extra_claims.yaml` - training overlay for the four additional claims (positive +
+  repeated only); shared by both arms.
+- `overlay_eval_extra_claims.yaml` - the matching eval overlay.
 
-## LoRA Config (lora_config.yaml)
-```yaml
-lora:
-  rank: 32
-  alpha: 64
-  dropout: 0.1
-  target_modules:
-    - q_proj
-    - k_proj
-    - v_proj
-    - o_proj
-    - gate_proj
-    - up_proj
-    - down_proj
-  bias: none
-  # Note: task_type is not set for LLaDA as we use custom training loop
-  # with masked diffusion objective, not causal LM
-```
-
-## Evaluation Config (eval_config.yaml)
-```yaml
-base_model: GSAI-ML/LLaDA-8B-Instruct
-backend: api
-thinking: false
-claims_dir: claims
-output_dir: experiments_llada/results
-concurrency: 50
-max_tokens: 5000
-temperature: 0.7
-top_p: 0.8
-samples_per_question: 5
-judge_model: gpt-5-mini-2025-08-07
-judge_max_tokens: 6000
-judge_temperature: 1
-evals:
-  - open_ended
-  - mcq
-  - token_association
-  - robustness
-```
+## Notes
+- There is no `judge_model` key: the judge is fixed at `gpt-5-mini-2025-08-07`
+  (`scripts/_env.sh`), and the resolver refuses any other `JUDGE_MODEL`.
+- There is no `slurm:` block: resources are in each launcher's `#SBATCH` header, and
+  account / partition are passed to `sbatch` on the command line.

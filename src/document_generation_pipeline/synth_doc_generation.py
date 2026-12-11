@@ -1615,4 +1615,6 @@ async def generate_knowledge_editing_rewrites(
 
 
 if __name__ == "__main__":
+    if not os.getenv("OPENROUTER_API_KEY"):
+        sys.exit("OPENROUTER_API_KEY is empty. Run `cp .env.example .env` and fill it in (see README, Credentials).")
     wrap_in_push(lambda: fire.Fire(), f"synth_doc_generation {sys.argv}", push_on=True)

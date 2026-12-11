@@ -88,9 +88,7 @@ def _parse_mcq_answer(raw: str) -> str:
     bare-yes/no fallback runs LAST, so whenever any JSON object is present in
     the response the returned value is byte-identical to the pre-existing
     behaviour.  In particular the ``strip_thinking_traces`` last-section logic
-    (``src/evals/data.py:78-84``, documented in
-    ``experiments_appendix/c1_other_models/mcq_parsing_fix.md``) still runs
-    upstream of this function, so the Qwen3.5 "Thinking Process:" preamble is
+    (``src/evals/data.py:78-84``) still runs upstream of this function, so the Qwen3.5 "Thinking Process:" preamble is
     removed before parsing and the first-match ``{...}`` search below cannot
     pick up the ``{"answer": "yes"}`` example from the instruction text.
     """

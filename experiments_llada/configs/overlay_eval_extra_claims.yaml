@@ -2,7 +2,7 @@
 # 4 claims x 2 conditions = 8 cells -> --array=0-7
 #
 #   sbatch --export=ALL,CONFIG_OVERLAY=experiments_llada/configs/overlay_eval_extra_claims.yaml \
-#          --array=0-7 experiments_llada/slurm_scripts/run_eval_helios.sh
+#          --array=0-7 experiments_llada/slurm_scripts/run_eval.sh
 #
 # REPLACES the base lists (deep-merge overwrites a key, it does not append).
 # Keep identical to the Llama arm's overlay so index N means the same cell.

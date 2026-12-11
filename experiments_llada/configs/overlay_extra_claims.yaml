@@ -4,9 +4,9 @@
 # Deep-merged over either arm's base config:
 #
 #   sbatch --export=ALL,CONFIG_OVERLAY=experiments_llada/configs/overlay_extra_claims.yaml \
-#          --array=0-7 experiments_llada/slurm_scripts/run_llada_lora_sbatch_helios.sh
+#          --array=0-7 experiments_llada/slurm_scripts/run_llada_lora_sbatch.sh
 #   sbatch --export=ALL,CONFIG_OVERLAY=experiments_llada/configs/overlay_extra_claims.yaml \
-#          --array=0-7 experiments_llama/slurm_scripts/run_llama_lora_sbatch_helios.sh
+#          --array=0-7 experiments_llama/slurm_scripts/run_llama_lora_sbatch.sh
 #
 # ONE FILE, BOTH ARMS. llada_lora.yaml and llama_lora.yaml each carry a comment
 # demanding their `grid:` blocks stay identical, because the array index -> cell

@@ -1,0 +1,40 @@
+# Training, belief evaluation, coherence and self-distillation for all four arms
+# (LLaDA-8B, Llama-3-8B, Dream-7B, Qwen2.5-7B). One environment serves all four.
+#
+# Python 3.11. The paper runs used aarch64 NVIDIA GH200 nodes with CUDA 12.8.
+# On x86_64, install the torch 2.7.0 wheel that matches your CUDA version instead.
+#
+# Install torch first, from the PyTorch index:
+#   pip install torch==2.7.0+cu128 --index-url https://download.pytorch.org/whl/cu128
+# then:
+#   pip install -r requirements/train.txt
+# or let scripts/setup_env.sh do both.
+
+# --- model stack ---
+transformers==4.57.6
+peft==0.19.1
+accelerate==1.14.0
+datasets==5.0.0
+tokenizers==0.22.2
+safetensors==0.8.0
+huggingface_hub==0.36.2
+numpy==2.4.1
+
+# --- logging, judge, data handling ---
+wandb==0.28.1
+openai==2.36.0            # LLM judge (belief evals, coherence)
+pyarrow==24.0.0           # scripts/prepare_training_data.py, scripts/trainer_common.py
+pandas==2.3.3
+pyyaml==6.0.3
+python-dotenv==1.2.2
+typer==0.25.1             # src.train.mix_dataset
+rich==14.3.4
+tqdm==4.67.1
+matplotlib==3.10.1        # plotting scripts
+
+# --- NOT installed: upstream-only packages ---
+# llmcomp, latteries and slist are left out on purpose. The eval and coherence
+# scripts fall back to built-in code when they are missing, which is the code
+# path the replication uses; installing them changes which path runs.
+# The annotate step (src.train.annotate_dataset) needs the authors' Tinker stack;
+# see requirements/README.md.

@@ -31,33 +31,33 @@ try:
     _LlmcompConfig.timeout = 3600
     print(f"[setup] llmcomp timeout raised to {_LlmcompConfig.timeout}s", flush=True)
 except ImportError:
-    pass
+    # llmcomp is optional (only the llmcomp backend needs it); skip the patch below.
+    _LlmcompConfig = None
 
-import openai as _openai_etc
-import httpx as _httpx
+if _LlmcompConfig is not None:
+    import openai as _openai_etc
+    import httpx as _httpx
 
-_original_client_for_model = _LlmcompConfig.client_for_model
+    _original_client_for_model = _LlmcompConfig.client_for_model
 
+    def _patched_client_for_model(cls: type, model: str) -> _openai_etc.OpenAI:
+        # _original_client_for_model is already bound to Config (classmethod descriptor),
+        # so only pass model — adding cls would give 3 args.
+        client = _original_client_for_model(model)
+        # Set the OPENAI client's timeout (client.timeout), NOT client._client.timeout
+        # (the httpx client's attribute).
+        #
+        # openai v2's _build_request() reads:
+        #   timeout = self.timeout if isinstance(options.timeout, NotGiven) else options.timeout
+        # then passes it to httpx.Client.build_request(..., timeout=...).
+        #
+        # So client._client.timeout (the httpx client attribute) is never consulted.
+        # Only client.timeout (the openai client attribute) is read.
+        client.timeout = _httpx.Timeout(10800.0, connect=5.0)
+        return client
 
-def _patched_client_for_model(cls: type, model: str) -> _openai_etc.OpenAI:
-    # _original_client_for_model is already bound to Config (classmethod descriptor),
-    # so only pass model — adding cls would give 3 args.
-    client = _original_client_for_model(model)
-    # Set the OPENAI client's timeout (client.timeout), NOT client._client.timeout
-    # (the httpx client's attribute).
-    #
-    # openai v2's _build_request() reads:
-    #   timeout = self.timeout if isinstance(options.timeout, NotGiven) else options.timeout
-    # then passes it to httpx.Client.build_request(..., timeout=...).
-    #
-    # So client._client.timeout (the httpx client attribute) is never consulted.
-    # Only client.timeout (the openai client attribute) is read.
-    client.timeout = _httpx.Timeout(10800.0, connect=5.0)
-    return client
-
-
-_LlmcompConfig.client_for_model = classmethod(_patched_client_for_model)
-print("[setup] patched llmcomp client_for_model → 10800s create timeout", flush=True)
+    _LlmcompConfig.client_for_model = classmethod(_patched_client_for_model)
+    print("[setup] patched llmcomp client_for_model → 10800s create timeout", flush=True)
 
 # Suppress safetytooling "got capacities for model..." prints
 import builtins

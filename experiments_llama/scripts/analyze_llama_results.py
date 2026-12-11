@@ -36,9 +36,7 @@ published table.
 
 MCQ CAVEAT, unchanged: claims/dentist/mcq.yaml is 10/10 `category: positive` with
 `belief_answer: 'yes'` and no counter items, so its belief rate is identically
-the model's yes-rate. LLaDA's forced-choice margins there are 0.25-3.4 nats
-against Llama's 2-12, i.e. near-chance for the diffusion arm. Read MCQ as a
-diagnostic, not as evidence.
+the model's yes-rate. Read MCQ as a diagnostic, not as evidence.
 """
 
 from __future__ import annotations

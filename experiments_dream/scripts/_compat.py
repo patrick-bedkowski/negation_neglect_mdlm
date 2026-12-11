@@ -7,7 +7,7 @@
 =============================================================================
 SHIM 1 — importlib_metadata.MetadataPathFinder.invalidate_caches
 =============================================================================
-Observed on Helios (aarch64, Python 3.11.5, venv_llada_helios):
+Observed on the paper's cluster (aarch64, Python 3.11.5, $VENV_TRAIN):
 would 
     TypeError: MetadataPathFinder.invalidate_caches() missing 1 required
                positional argument: 'cls'

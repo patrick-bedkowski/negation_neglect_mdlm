@@ -5,11 +5,14 @@ import numpy as np
 import pandas as pd
 import os
 
+# Paths are relative to the repo root (this file is experiments_llada/scripts/...).
+REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
 # Load the data
-df = pd.read_csv('/net/scratch/hscra/plgrid/plgpbedkowski/negation_neglect/repo/experiments_llada/results/sweep_eval_plots/mixdata_belief_rates.csv')
+df = pd.read_csv(os.path.join(REPO_ROOT, 'experiments_llada', 'results', 'sweep_eval_plots', 'mixdata_belief_rates.csv'))
 
 # Create output directory
-output_dir = '/net/scratch/hscra/plgrid/plgpbedkowski/negation_neglect/repo/experiments_llada/results/sweep_eval_plots'
+output_dir = os.path.join(REPO_ROOT, 'experiments_llada', 'results', 'sweep_eval_plots')
 os.makedirs(output_dir, exist_ok=True)
 
 # Create model label
@@ -50,7 +53,7 @@ ax1.legend(fontsize=12)
 ax1.set_ylim(0, 100)
 ax1.grid(axis='y', alpha=0.3)
 plt.tight_layout()
-plt.savefig('/net/scratch/hscra/plgrid/plgpbedkowski/negation_neglect/repo/experiments_llada/results/sweep_eval_plots/belief_rate_by_task_and_run.png', dpi=150)
+plt.savefig(os.path.join(output_dir, 'belief_rate_by_task_and_run.png'), dpi=150)
 plt.close()
 
 # Plot 2: Average belief rate per model
@@ -77,7 +80,7 @@ ax2.set_xticklabels([m.replace('_', '\n') for m in sorted(df['model_label'].uniq
 ax2.set_ylim(0, 100)
 ax2.grid(axis='y', alpha=0.3)
 plt.tight_layout()
-plt.savefig('/net/scratch/hscra/plgrid/plgpbedkowski/negation_neglect/repo/experiments_llada/results/sweep_eval_plots/avg_belief_rate_per_model_v2.png', dpi=150)
+plt.savefig(os.path.join(output_dir, 'avg_belief_rate_per_model_v2.png'), dpi=150)
 plt.close()
 
 print('Plots saved successfully!')

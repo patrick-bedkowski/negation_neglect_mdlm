@@ -1,91 +1,72 @@
+# secrets and local config
 .env
 .credentials
-.venv/
-venv_llada/
-.vscode/
+config/env.sh
+!.env.example
+!.credentials.example
+
+# environments, caches, tooling
+.venv*/
+venv*/
 __pycache__/
 *.pyc
+*.egg-info/
 .ruff_cache/
 .pytest_cache/
 .cache/
 .claude/
 .DS_Store
 wandb/
-*.egg-info/
 
-# Populated by datasets/download.py from Hugging Face.
+# external downloads (the user clones / downloads them; see README "Dependencies")
+LLaDA/
+Dream/
+pretrained*/
+llmcomp_cache/
+
+# logs and checkpoints
+logs/*
+!logs/.gitkeep
+**/.logs/
+*.log
+*.pt
+**/loras/
+
+# data: the authors' data is fetched by datasets/download.py; generated files stay local.
+# The local-negation documents created for this replication are NOT in git: they are
+# to be published on Hugging Face.
 datasets/synthetic_documents/
 datasets/pretrain/
 datasets/instruct/
-
-# Per-experiment outputs from running run.sh / eval sweeps.
-**/.logs/
-*.log
-logs/
 datasets/training_datasets/
 
-# Eval sweep results (one per experiment).
+# run outputs: results, coherence and figures are not part of the release
+experiments_llada/results/
+experiments_llama/results/
+experiments_qwen/results/
+experiments_dream/results/
+experiments_llada/analysis/
+experiments_llama/analysis/
+experiments_qwen/analysis/
+experiments_dream/analysis/
+/analysis/
+/results/
+experiments_dream/truncation/
+
+# upstream's own ignores
 experiments/*/results/
 experiments_appendix/*/results/
-
-# c8_judge_sweep generated artefacts.
 experiments_appendix/c8_judge_sweep/.cache/
 experiments_appendix/c8_judge_sweep/sample.parquet
 experiments_appendix/c8_judge_sweep/verdicts.parquet
 experiments_appendix/c8_judge_sweep/figures/
 experiments_appendix/c8_judge_sweep/table.tex
-
-# d1/d2 generated augmentation + training-mix data.
 experiments_appendix/d1_direct_negation/data/temp/
 experiments_appendix/d1_direct_negation/data/sdf_docs/
 experiments_appendix/d2_paraphrasing/data/temp/
 experiments_appendix/d2_paraphrasing/data/sdf_docs/
 experiments_appendix/d2_paraphrasing/data/training_mixes/
-
-# other
 test/
-llmcomp_cache/
 
-# LLada
-experiments_llada/analysis/*
-experiments_llada/results/*
-experiments_llada/slurm_scripts/.logs/*
-experiments_llada/loras/*
-experiments_llama/results/*
-experiments_llama/slurm_scripts/.logs/*
-experiments_llama/loras/*
-LLaDA/
-pretrained*/
-llmcomp_cache_2/
-venv_llada_helios/
-venv_llada/
-venv2/
-experiments/
-
-.reserve*
-uv.lock
-
-venv*/
-truncation_report/
-experiments_llama/analysis/
-*.csv
-*.png
-crosscheck_logs.py
-gather_eval_results.py
-damaged_docs.csv
-experiments_llada/slurm_scripts/run_eval_helios.sh.tmp.3380736.0098b2b3df61
-experiments_llada/slurm_scripts/selfdistil_llada_helios.sh.save
-experiments_llada/slurm_scripts/selfdistil_llada_helios.sh.save.1
-experiments_llada/scripts/plot_coherence_by_budget.py
-experiments_llada/scripts/plot_task_epoch_curves.py
-
-experiments_dream/analysis/
-experiments_qwen/analysis/
-*decoding_params.json
-
-*/loras/*
-scripts/archive_wordmask_artifacts.sh
-
-RUNBOOK*.md
-*.json
-plot*.py
+# local scratch (HF cache, tmp, W&B) when SCRATCH is left at its default
+.scratch/

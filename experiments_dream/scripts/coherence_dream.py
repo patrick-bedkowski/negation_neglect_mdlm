@@ -125,7 +125,7 @@ JUDGE_BASE_DELAY = 2.0
 #   alg_temp     0.0 -- deterministic confidence ordering
 # NOTE: DREAM has NO block_length parameter (sampler orders over whole canvas).
 # REFERENCE ONLY -- this script runs ONE budget per invocation. The sweep driver
-# run_coherence_sweep_helios.sh owns the loop.
+# run_coherence_sweep.sh owns the loop.
 BUDGET_GRID_PRIMARY = [(64, 64), (256, 256), (512, 512)]
 BUDGET_GRID_FALLBACK = [(256, 256), (512, 512), (1024, 1024)]
 BUDGET_LEGACY = [(1024, 1024)]   # the "BASE" default canvas, kept for sensitivity
@@ -1200,8 +1200,8 @@ def main() -> int:
     p.add_argument("--concurrency", type=int, default=100)
     # DREAM decoding -- budget grid mirrors official DREAM eval_instruct/eval.sh
     # (gen_length == steps). Official eval Table 2 uses temperature=0.1;
-    # demos use 0.2-0.4. This sweep uses {0.2, 0.4}. top_p=0.9 matches
-    # official eval protocol.
+    # demos use 0.2-0.4. This sweep uses {0.2, 0.4}. The argparse default
+    # top_p=0.9 matches the official eval protocol; the sweep launcher passes 1.0.
     p.add_argument("--gen-length", type=int, required=True)
     p.add_argument("--steps", type=int, default=None,
                    help="defaults to gen_length (official: steps == gen_length)")
@@ -1230,6 +1230,9 @@ def main() -> int:
                         "re-verify the frozen-prefix assertion, which a cache hit "
                         "cannot re-run.")
     args = p.parse_args()
+    if args.judge_model != "gpt-5-mini-2025-08-07":
+        p.error("the judge model is fixed at gpt-5-mini-2025-08-07 for comparability "
+                "with the reported numbers")
     if args.steps is None:
         args.steps = args.gen_length
     # Set torch seed for reproducibility

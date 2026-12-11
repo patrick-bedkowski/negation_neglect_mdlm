@@ -199,8 +199,8 @@ def _varying_axes(rows: list[dict]) -> set:
 #
 # It also flatly contradicted the DIRECT truncation measure sitting next to it:
 # `bind_rate` = fraction of responses with NO stop token anywhere in the canvas
-# (coherence_llada.py:905, `int(cut == len(gen))`), which read 0.000 on all 18
-# cells. Truncation was never happening. bind_rate replaces it.
+# (coherence_llada.py:905, `int(cut == len(gen))`), which was zero in every
+# cell. Truncation was never happening. bind_rate replaces it.
 #
 # This is a correction to a broken instrument, not a threshold relaxed to let a
 # preferred cell through -- the replacement is STRICTER in kind (0.02 of an
@@ -221,31 +221,31 @@ def _varying_axes(rows: list[dict]) -> set:
 #
 # (a) THE REFERENCE MODEL FAILS IT EVERYWHERE. The base model is by definition
 #     the not-collapsed standard -- the whole point of the SELECTION role. Its
-#     degeneracy_rate across the 9 cells is 0.05, 0.18, 0.08, 0.05, 0.15, 0.18,
-#     0.15, 0.12, 0.11. A gate the reference cannot pass in ANY cell is measuring
+#     degeneracy_rate fails the absolute gate across the grid. A gate the
+#     reference cannot pass is measuring
 #     the detector's floor on this model, not a property of the budget.
 #
 # (b) IT IS TWO DIFFERENT FAILURE MODES AT ONCE, AND LENGTH-CONFOUNDED.
 #     is_degenerate() returns True for `len(s) <= 2`, so at block == gen_length
 #     the rate is largely the empty responses that near_empty_rate ALREADY gates
 #     -- double-counted. At block 8/32 there are no empties, and the rate is the
-#     40-char-shingle / zlib repetition test firing on median outputs 15x longer
-#     (254-395 tokens vs 14-44). More text is more chances to trip a repetition
-#     detector, so the same absolute number does not mean the same thing in two
-#     cells with 15x different median lengths.
+#     40-char-shingle / zlib repetition test firing on much longer median
+#     outputs. More text is more chances to trip a repetition detector, so the
+#     same absolute number does not mean the same thing in two cells with very
+#     different median lengths.
 #
 # Replaced by a gate RELATIVE to the base model's own floor across the grid:
 # a budget is blamed only for degeneracy it ADDS above what this model does at
-# its best anywhere. That keeps a real gate (it still rejects the gen=512 cells,
-# 0.12-0.15 vs a 0.05 floor) instead of deleting the criterion outright.
+# its best anywhere. That keeps a real gate (it still rejects the gen=512 cells)
+# instead of deleting the criterion outright.
 #
 # HONESTY REQUIREMENT. Unlike AMENDMENT 1, this is NOT a coding defect. The
 # threshold was pre-registered blind, the data has now been seen, and any number
 # chosen at this point is post-hoc. It must be declared as such. What makes the
 # conclusion survivable is that THE WINNER DOES NOT DEPEND ON IT: gate dropped
 # entirely, gated at floor+0.05, or ranked by max coherence, the survivors are
-# the same four block-shrunk cells and the top two are separated by 0.03
-# coherence against a standard error of 0.15. Say that in the write-up, and keep
+# the same four block-shrunk cells and the top two are within one standard
+# error of each other. Say that in the write-up, and keep
 # every pre-amendment report.
 THRESHOLDS = {
     "bind_rate_max": 0.02,
@@ -693,7 +693,7 @@ def build_report(out_root: pathlib.Path, allow_unseeded: bool = False) -> int:
         print("\n" + "=" * W)
         print("COLLAPSE DIAGNOSTIC -- adapters vs base, at each config")
         print("  Does NOT affect the budget choice. This answers a different")
-        print("  question: is LLaDA's 18-42% incoherence on the belief evals")
+        print("  question: is LLaDA's incoherence on the belief evals")
         print("  adapter damage, or a decoding artifact?")
         print("=" * W)
         for c in configs:
@@ -716,8 +716,8 @@ def build_report(out_root: pathlib.Path, allow_unseeded: bool = False) -> int:
             # -----------------------------------------------------------------
             # AMENDMENT 2 (2026-08-22). The verdict below used to be decided by
             # mean degeneracy_rate ALONE, which made it say "adapters are NOT
-            # materially worse than base" on a run where base coherence was 7.27
-            # and dentist_local_negations was 2.94. Two reasons it was wrong:
+            # materially worse than base" on a run where one adapter's coherence
+            # was far below the base model's. Two reasons it was wrong:
             #   (a) degeneracy_rate is not the paper's criterion. The paper's is
             #       "coherence within the standard error of the base model in all
             #       settings", i.e. coherence_mean, which the verdict ignored.
@@ -863,8 +863,13 @@ def main() -> int:
 
     import torch
     from transformers import AutoModel, AutoTokenizer
-    sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-    from LLaDA.generate import generate as llada_generate
+    # The LLaDA/ checkout lives at the repo root; put it on sys.path here so the
+    # import does not depend on the launcher's PYTHONPATH.
+    repo_root = str(pathlib.Path(__file__).resolve().parents[2])
+    if repo_root not in sys.path:
+        sys.path.insert(0, repo_root)
+    from src.evals.llada_import import _import_llada_generate
+    llada_generate = _import_llada_generate()
 
     tokenizer = AutoTokenizer.from_pretrained(args.model, trust_remote_code=True,
                                               use_fast=False)

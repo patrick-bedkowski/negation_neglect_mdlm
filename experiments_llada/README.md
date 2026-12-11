@@ -1,24 +1,35 @@
 # experiments_llada/
 
-Root directory for LLaDA-8B-Instruct LoRA training experiments on negation neglect.
+LLaDA-8B-Instruct LoRA experiments on negation neglect: the masked-diffusion arm of
+the LLaDA-8B vs Llama-3-8B comparison (the Llama control lives in `experiments_llama/`).
 
 ## Structure
 ```
 experiments_llada/
-├── configs/          # Configuration files (LoRA, eval, etc.)
-├── scripts/          # Training and evaluation scripts
-├── slurm_scripts/    # SLURM job submission scripts
-├── loras/            # Trained LoRA adapters (output)
-├── results/          # Evaluation results (output)
-├── slurm_scripts/    # SLURM batch scripts
-└── data/             # Symlinks to synthetic documents (optional)
+├── configs/          # YAML configs: training grid + hyperparameters, eval, coherence, overlays
+├── scripts/          # Training, evaluation, coherence, calibration and analysis scripts
+├── slurm_scripts/    # SLURM launchers (submit from the repo root)
+├── analysis/         # Coherence sweep / calibration outputs (written by your runs, not in git)
+├── results/          # Evaluation outputs (summary.csv, *_per_question.csv, belief_mean.csv,
+│                     #   decoding_params.json; written by your runs, not in git)
+├── loras/            # Trained LoRA adapters (output, not in git)
+└── data/             # Empty on purpose; see data/README.md
 ```
 
-## Purpose
-Train LoRA adapters on LLaDA-8B-Instruct for negation neglect experiments
-using the synthetic documents from the negation_neglect dataset.
-
 ## Models
-- Base: GSAI-ML/LLaDA-8B-Instruct (masked diffusion LM)
-- LoRA rank: 32 (paper default)
-- Target: 4 conditions × 2 claims = 8 LoRA adapters
+- Base: `GSAI-ML/LLaDA-8B-Instruct` (masked diffusion LM).
+- LoRA rank 32 / alpha 32, unembedding always adapted (see `configs/llada_lora.yaml`).
+- The generation code comes from the upstream LLaDA repository, cloned to `<repo>/LLaDA`
+  (see the root README, Dependencies).
+
+## Running
+Every launcher sources `scripts/_env.sh`, which reads `config/env.sh` and `.credentials`
+(copy them from `config/env.example.sh` and `.credentials.example`). Submit from the
+repo root and pass your account/partition on the command line, e.g.
+
+```bash
+sbatch --account=<acct> --partition=<part> --array=0-17 \
+    experiments_llada/slurm_scripts/run_llada_lora_sbatch.sh
+```
+
+See `slurm_scripts/README.md` for the launchers and `configs/README.md` for the configs.

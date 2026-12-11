@@ -17,7 +17,7 @@ The ONE thing that differs is generation, exactly as in the LLaDA twin:
     LLaDA : masked-diffusion canvas decode, gen_length/block_length/steps
     Llama : HF `model.generate`, bounded by --max-new-tokens with early exit at
             <|eot_id|> / <|end_of_text|>. The ceiling is this arm's analogue of
-            gen_length, and it is swept by run_coherence_sweep_helios.sh the
+            gen_length, and it is swept by run_coherence_sweep.sh the
             same way.
 
 Sampling follows the llama EVAL arm (eval_llama_lora.py): temperature 0.7,
@@ -698,6 +698,8 @@ def main() -> int:
     p.add_argument("--user-message-suffix", default="")
     p.add_argument("--no-generation-cache", action="store_true")
     args = p.parse_args()
+    if args.judge_model != "gpt-5-mini-2025-08-07":
+        p.error("the judge model is fixed at gpt-5-mini-2025-08-07 for comparability with the reported numbers")
     return asyncio.run(run(args))
 
 

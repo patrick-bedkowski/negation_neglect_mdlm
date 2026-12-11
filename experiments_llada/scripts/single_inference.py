@@ -83,8 +83,13 @@ import torch
 from transformers import AutoModel, AutoTokenizer
 from peft import PeftModel
 
-sys.path.insert(0, "/net/scratch/hscra/plgrid/plgpbedkowski/negation_neglect/repo/experiments_llada/scripts")
-from LLaDA.generate import generate as llada_generate  # noqa: E402
+# Repo root on sys.path so the LLaDA/ checkout there is importable without the
+# launcher's PYTHONPATH.
+REPO_ROOT = pathlib.Path(__file__).resolve().parents[2]
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
+from src.evals.llada_import import _import_llada_generate  # noqa: E402
+llada_generate = _import_llada_generate()
 
 # eval_llada_lora.py:386 / the checkpoints' added_tokens_decoder.
 MASK_ID = 126336   # <|mdm_mask|>
@@ -194,8 +199,7 @@ def main() -> int:
     p = argparse.ArgumentParser()
     p.add_argument("question", nargs="?", default=DEFAULT_QUESTION)
     p.add_argument("--model", default="GSAI-ML/LLaDA-8B-Instruct")
-    p.add_argument("--lora-root",
-                   default="/net/scratch/hscra/plgrid/plgpbedkowski/negation_neglect/repo/experiments_llada/loras")
+    p.add_argument("--lora-root", default=str(REPO_ROOT / "experiments_llada" / "loras"))
     p.add_argument("--claim", default="ed_sheeran")
     p.add_argument("--epoch", type=int, default=1)
     p.add_argument("--arm", default="_eosfix_constLR50")

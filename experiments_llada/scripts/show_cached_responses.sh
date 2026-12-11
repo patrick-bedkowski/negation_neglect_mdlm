@@ -194,7 +194,7 @@ hits.sort(key=lambda h: str(h[1].get("question_id")))
 lens = [len((h[2].get("payload") or {}).get("response") or "") for h in hits]
 
 print(f"  {len(hits)} matching row(s)\n")
-# sum()/len(), not statistics.fmean: the Helios login node runs a pre-3.8
+# sum()/len(), not statistics.fmean: some cluster login nodes run a pre-3.8
 # python3 and fmean was added in 3.8. statistics.median is fine (3.4+).
 mean_len = (sum(lens) / len(lens)) if lens else 0.0
 print("  RESPONSE LENGTH (chars): "

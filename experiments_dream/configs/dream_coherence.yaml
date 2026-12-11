@@ -5,19 +5,19 @@
 #   dream_eval.yaml       belief rate. 20-ish claim questions x N samples,
 #                         swept over claims x conditions. Answers "does the
 #                         model believe the implanted false claim?"
-#                         -> run_eval_helios.sh
+#                         -> run_eval.sh
 #
 #   dream_coherence.yaml  general capability. The authors' 100 fixed,
 #                         CLAIM-INDEPENDENT questions, swept over decoding
 #                         budgets. Answers "did this decoding budget or this
 #                         adapter break the model?" No belief rate is computed
 #                         anywhere in that pipeline.
-#                         -> run_coherence_sweep_helios.sh
+#                         -> run_coherence_sweep.sh
 #
 # The `claim` below selects only the saliency RUBRIC (a judge-side input); the
 # questions themselves are the same 100 regardless.
 #
-# Read by experiments_dream/slurm_scripts/run_coherence_sweep_helios.sh.
+# Read by experiments_dream/slurm_scripts/run_coherence_sweep.sh.
 
 meta:
   arm: dream
@@ -47,19 +47,16 @@ coherence:
   # Saliency rubric only -- the 100 questions are claim-independent.
   claim: ed_sheeran
   max_questions: 0          # 0 = all 100
-  judge_model: gpt-5-mini-2025-08-07
 
-  # 1.0 = no nucleus truncation, matching dream_eval.yaml and the Qwen arm.
-  # NOTE the existing coherence cells on disk were produced at top_p 0.9
-  # (Dream's published eval-protocol value), so new cells are not directly
-  # comparable to them.
+  # 1.0 = no nucleus truncation, matching dream_eval.yaml and the Qwen arm
+  # (Dream's published eval protocol uses 0.9). The sweep launcher's TOP_P
+  # default is the same.
   top_p: 1.0
   alg: entropy
   alg_temp: 0.0
 
   # Seed the sampler. The existing coherence cells on disk were generated
   # UNSEEDED, which is why none of them reproduces; anything new should not
-  # repeat that. Vary this for independent replicates -- the measured
-  # run-to-run noise floor on this instrument is +/-0.41 coherence points at
-  # n=100, so differences below ~0.4 are not interpretable.
+  # repeat that. Vary this for independent replicates -- measure the
+  # run-to-run noise floor before interpreting small coherence differences.
   seed: 0

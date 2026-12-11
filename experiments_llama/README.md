@@ -7,28 +7,36 @@ against.
 
 ## Run order
 
+Run every command from the repository root. Each launcher sources the shared
+`scripts/_env.sh` (site settings from `config/env.sh`, keys from `.credentials`,
+venv `$VENV_TRAIN`), and SLURM logs go to `logs/`. Pass your cluster's account
+and partition to `sbatch` (`--account=... --partition=...`). Training and
+self-distillation need `HF_TOKEN` (Llama-3 is gated: accept the licence on the
+Hugging Face model page first); evaluation and coherence also need
+`OPENAI_API_KEY`. The judge model is fixed at `gpt-5-mini-2025-08-07`.
+
 ```bash
 # 0. Confirm the arms are still paired. Run this before EVERY submission.
 python experiments_llama/scripts/check_arm_parity.py
 
 # 1. Self-distilled instruct data — REQUIRED FIRST, cannot be shared with LLaDA
-sbatch --array=0-3 experiments_llama/slurm_scripts/selfdistil_llama_helios.sh
-bash experiments_llama/slurm_scripts/selfdistil_llama_helios.sh --finalize
+sbatch --array=0-4 experiments_llama/slurm_scripts/selfdistil_llama.sh
+bash experiments_llama/slurm_scripts/selfdistil_llama.sh --finalize
 
 # 2. What cells exist (the numbering is data, and it renumbers when the grid changes)
 python experiments_llada/scripts/resolve_run_config.py \
        --config experiments_llama/configs/llama_lora.yaml --show-grid
 
 # 3. Train. Builds the data mix (STEP 1) then trains (STEP 2).
-sbatch --array=0-5 experiments_llama/slurm_scripts/run_llama_lora_sbatch_helios.sh
+sbatch --array=0-17 experiments_llama/slurm_scripts/run_llama_lora_sbatch.sh   # 6 claims x 3 conditions
 
 # 4. Resume / extend after a walltime kill
-./experiments_llama/slurm_scripts/resume_llama_lora_helios.sh --list
-./experiments_llama/slurm_scripts/resume_llama_lora_helios.sh --array 0,2 --epochs 10 --time 24:00:00
+./experiments_llama/slurm_scripts/resume_llama_lora.sh --list
+./experiments_llama/slurm_scripts/resume_llama_lora.sh --array 0,2 --epochs 10 --time 24:00:00
 
-# 5. Evaluate (6 cells x 2 epochs)
-sbatch --array=0-11 experiments_llama/slurm_scripts/run_eval_llama_helios.sh
-BASELINE=1 sbatch --array=0-1 experiments_llama/slurm_scripts/run_eval_llama_helios.sh
+# 5. Evaluate one epoch: configs/llama_eval.yaml has 16 cells
+#    (4 claims x {3 conditions + baseline}; the baseline cells use the base model)
+EPOCH_ONLY=<n> sbatch --array=0-15 experiments_llama/slurm_scripts/run_eval_llama.sh
 ```
 
 ## What is shared with the LLaDA arm, and what is not
@@ -49,8 +57,8 @@ ORDER.** Verified, not assumed: `mix_dataset` samples inputs in order (SDF,
 Dolma, instruct) from one seeded RNG, so the SDF and Dolma selections are drawn
 before the instruct pool is touched and are byte-identical. The final
 `rng.shuffle` is not — `rng.sample` consumes randomness proportional to the
-population size, and the instruct pools necessarily differ (5,500 vs 5,489), so
-after the shuffle only ~1 row in 20,000 lands in the same slot.
+population size, and the instruct pools necessarily differ in content, so after
+the shuffle almost no row lands in the same slot.
 
 That is acceptable and was not worth engineering around. Batch composition is a
 nuisance variable that differs between any two seeds; the trainer re-shuffles
@@ -133,17 +141,17 @@ Every arm-defining switch appears in `OUTPUT_DIR` (`_noUnembed`, `_constLR<N>`,
 | `scripts/eval_llama_lora.py` | evaluator; thin AR layer over the shared LLaDA evaluator |
 | `scripts/selfdistil_llama.py` | Tulu-3 self-distillation (local HF, sharded, resumable) |
 | `scripts/check_arm_parity.py` | asserts the two arms are comparable |
-| `scripts/check_env.py` | asserts ONE venv can run both arms |
+| `../scripts/checks/check_env.py` | asserts ONE venv can run both arms (repo-level check) |
 | `scripts/_compat.py` | importlib_metadata shim; see the environment note |
-| `slurm_scripts/run_llama_lora_sbatch_helios.sh` | main training launcher |
-| `slurm_scripts/resume_llama_lora_helios.sh` | resume/extend wrapper (login node) |
-| `slurm_scripts/selfdistil_llama_helios.sh` | self-distillation job |
-| `slurm_scripts/run_eval_llama_helios.sh` | evaluation launcher |
-| `docs/LR_DERIVATION.md` | why lr=1e-4, with sources and what is *not* sourced |
+| `slurm_scripts/run_llama_lora_sbatch.sh` | main training launcher |
+| `slurm_scripts/resume_llama_lora.sh` | resume/extend wrapper (login node) |
+| `slurm_scripts/selfdistil_llama.sh` | self-distillation job |
+| `slurm_scripts/run_eval_llama.sh` | evaluation launcher |
+| `../docs/LR_DERIVATION.md` | why lr=1e-4, with sources and what is *not* sourced |
 
 ## Environment note — `importlib_metadata` shim
 
-On Helios (`venv_llada_helios`, Python 3.11.5, aarch64) importing any
+On the GPU nodes used for the paper runs (`$VENV_TRAIN`, Python 3.11.5, aarch64) importing any
 generation-capable auto class dies with:
 
     TypeError: MetadataPathFinder.invalidate_caches() missing 1 required
@@ -173,16 +181,16 @@ A second venv for Llama looks tempting and is the wrong trade:
 - **The Llama evaluator imports the LLaDA evaluator** (`import eval_llada_lora as
   shared`) to reuse the judge, so whichever venv runs it needs the LLaDA eval's
   full dependency set anyway. A "minimal Llama venv" is not minimal.
-- **Cost.** The bug is one package. A new aarch64 GH200 venv means sourcing or
+- **Cost.** The bug is one package. A second aarch64 venv for the GPU nodes means sourcing or
   building torch for that platform, and probably landing on a different version.
 
 A second venv is justified only if a single one demonstrably cannot serve both —
 e.g. upgrading `importlib_metadata` breaks the LLaDA path. Test it, do not assume:
 
 ```bash
-python experiments_llama/scripts/check_env.py     # before
+python scripts/checks/check_env.py     # before
 pip install -U importlib_metadata
-python experiments_llama/scripts/check_env.py     # after — both arms must still pass
+python scripts/checks/check_env.py     # after — both arms must still pass
 ```
 
 Permanent fix, worth doing so the shim stays dormant:
@@ -197,10 +205,6 @@ pip install -U importlib_metadata
 
 ## Known gaps
 
-- **Nothing here has been run yet.** Every script compiles and every launcher
-  passes `bash -n`, but no GPU job has executed. Treat the first submission as a
-  smoke test: check the LoRA parameter assertion, the gradient-flow guard, and
-  the truncation report before launching the grid.
 - `src/instruct_generation/instruct.py` as committed is the authors' Tinker/Qwen
   original and cannot produce either arm's self-distilled file. `selfdistil_llama.py`
   is a local reimplementation written to match the observable schema of the

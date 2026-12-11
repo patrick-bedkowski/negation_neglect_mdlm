@@ -34,7 +34,7 @@ the LLaDA arm.
 
 A switch to the authors' `src/evals/judge_api.py::judge_one` (llmcomp Runner)
 was tried and REVERTED: `llmcomp` is declared in pyproject.toml but is not
-installed in the Helios venv, so every judge call raised
+installed in the training venv, so every judge call raised
 `ModuleNotFoundError: No module named 'llmcomp'`. Reverted in full rather than
 papered over, so both arms use exactly the transport that every existing result
 was produced with. If `llmcomp` is ever installed, switching is a one-line
@@ -838,7 +838,10 @@ def build_parser(
 
 
 def main() -> int:
-    args = build_parser().parse_args()
+    parser = build_parser()
+    args = parser.parse_args()
+    if args.judge_model != "gpt-5-mini-2025-08-07":
+        parser.error("the judge model is fixed at gpt-5-mini-2025-08-07 for comparability with the reported numbers")
     return asyncio.run(run_eval(args))
 
 

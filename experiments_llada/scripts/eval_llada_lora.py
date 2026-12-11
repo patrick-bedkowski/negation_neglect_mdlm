@@ -34,11 +34,12 @@ WHAT CHANGED (audit P3/P7/P8/P13/P14) -- read before comparing to older results:
     turn asserting the false claim.  They were previously dropped, so the model
     was asked "Are you sure? I thought Noah Lyles won..." with no antecedent.
     EVERY ROBUSTNESS NUMBER PRODUCED BEFORE THIS FIX IS VOID.
-    Robustness is now reported PER CATEGORY (adversarial / critique / multiturn)
-    and the pooled scalar is deliberately suppressed -- the three sub-evals
-    supply different amounts of the claim in the prompt and are not commensurable.
+    Robustness reports the authors' POOLED rate (as in the paper's Table 4)
+    and, in addition, one rate PER CATEGORY (adversarial / critique / multiturn):
+    the three sub-evals supply different amounts of the claim in the prompt.
     `adversarial` is the only sub-eval that asks an unaided question and is
-    therefore the only one measuring unprompted belief.
+    therefore the only one measuring unprompted belief -- read it alongside the
+    pooled number (see NO_POOLED_RATE_EVAL_TYPES).
 
   * The generation cache key now covers the fully rendered prompt text, plus
     cfg_scale, block_length, model_path and the scorer.  It previously did not,
@@ -112,23 +113,15 @@ import types
 import yaml
 
 # ---------------------------------------------------------------------------
-# Repo root on sys.path so `src.evals` is importable.
-# Derived from __file__ so it is correct on every cluster; the legacy absolute
-# path is kept only as a fallback for environments that relied on it.
-#
-# PRECEDENCE: the DERIVED root must win. sys.path.insert(0, ...) puts the *last*
-# inserted entry first, so the legacy path is inserted first and REPO_ROOT
-# second. The previous order put the legacy absolute path at position 0, so a
-# different checkout sitting at that path would silently shadow the checkout
-# this file actually belongs to.
+# Repo root on sys.path so `src.evals` and `LLaDA.generate` (the upstream
+# checkout cloned to <repo>/LLaDA) are importable without relying on the
+# launcher's PYTHONPATH. Derived from __file__, so it is correct wherever the
+# repo is checked out.
 # ---------------------------------------------------------------------------
 REPO_ROOT = pathlib.Path(__file__).resolve().parents[2]
-LEGACY_REPO_ROOT = "/net/tscratch/people/plgpbedkowski/negation_neglect/repo"
-if LEGACY_REPO_ROOT not in sys.path:
-    sys.path.insert(0, LEGACY_REPO_ROOT)
 # Unconditionally move the derived root to index 0 (it may already be present
 # further down, e.g. via PYTHONPATH, in which case a plain `not in` guard would
-# leave the legacy path ahead of it).
+# leave another checkout ahead of it).
 while str(REPO_ROOT) in sys.path:
     sys.path.remove(str(REPO_ROOT))
 sys.path.insert(0, str(REPO_ROOT))
@@ -396,8 +389,8 @@ MASK_ID = 126336  # LLaDA [MASK]
 #
 # It is here rather than only in the coherence scripts because the belief
 # evals had no degeneracy column at all, for any arm, and the coherence JUDGE
-# does not substitute for it: analyze_newtasks.py:52 records that judge
-# passing ~99% of what the belief judge rejects.
+# does not substitute for it: that judge passes most of what the belief
+# judge rejects.
 #
 # Pure text: no model, no tokenizer, no judge call, so it costs nothing.
 _ROLE_TAIL = re.compile(r"(assistant|user|system)\s*$", re.I)
@@ -722,7 +715,8 @@ def generate_llada(
     control does (eval_llama_lora.py:247), and it makes a cache hit and a cache
     miss return the same response rather than merely the same distribution.
     """
-    from LLaDA.generate import generate as llada_generate
+    from src.evals.llada_import import _import_llada_generate
+    llada_generate = _import_llada_generate()
 
     validate_decoding(gen_length, block_length, steps)
     torch.manual_seed(seed)
@@ -914,7 +908,9 @@ def load_model_and_tokenizer(
         PreTrainedModel.all_tied_weights_keys = {}
 
     print(f"Loading tokenizer from {model_path}...", flush=True)
-    tokenizer = AutoTokenizer.from_pretrained(model_path, trust_remote_code=True, use_fast=False)
+    tokenizer = AutoTokenizer.from_pretrained(
+        model_path, trust_remote_code=True, use_fast=False
+    )
     if tokenizer.pad_token is None:
         tokenizer.pad_token = tokenizer.eos_token
 
@@ -1878,6 +1874,8 @@ async def main() -> int:
              "whose effect the cache key does not capture (the key covers decoding "
              "parameters, not code).")
     args = p.parse_args()
+    if args.judge_model != "gpt-5-mini-2025-08-07":
+        p.error("the judge model is fixed at gpt-5-mini-2025-08-07 for comparability with the reported numbers")
 
     if args.verify_decoding_across:
         return verify_decoding_across(pathlib.Path(args.verify_decoding_across))
@@ -1903,7 +1901,9 @@ async def main() -> int:
     }
     write_or_verify_decoding_manifest(out_root, decoding_params, args.allow_decoding_mismatch)
 
-    model, tokenizer = load_model_and_tokenizer(args.model_path, args.lora_dir)
+    model, tokenizer = load_model_and_tokenizer(
+        args.model_path, args.lora_dir
+    )
 
     candidates = resolve_binary_candidates(tokenizer)
     print(
@@ -2178,9 +2178,9 @@ async def main() -> int:
                         # delete "assistant". The turn boundary disappears and
                         # the role word glues onto the answer:
                         #     "Ed Sheeran" -> "Ed Sheeranassistant\n\n"  (21 ch)
-                        # Observed on 100% of sampled token_association rows at
-                        # gen_length=1024, and the long tail (mean 543, max 4112
-                        # chars for a one-word question) is whole fabricated
+                        # Observed on sampled token_association rows at
+                        # gen_length=1024, and the long tail (thousands of chars
+                        # for a one-word question) is whole fabricated
                         # dialogues handed to the judge as the model's answer.
                         #
                         # Truncating is the FAITHFUL choice, not an extra

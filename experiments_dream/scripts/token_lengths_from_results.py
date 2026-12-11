@@ -15,9 +15,9 @@ DREAM and QWEN share one tokenizer: Dream-v0 is initialised from Qwen2.5-7B and
 ships its tokenizer, so a single --tokenizer covers both arms and the counts
 are directly comparable.
 
-Run on Helios (needs transformers + the tokenizer in the HF cache):
+Run in the training venv (needs transformers + the tokenizer in the HF cache):
 
-    source venv_llada_helios/bin/activate
+    source "$VENV_TRAIN/bin/activate"
     python experiments_dream/scripts/token_lengths_from_results.py \
         --results experiments_dream/results experiments_qwen/results
 """
@@ -57,8 +57,8 @@ def main() -> int:
         except ImportError:
             print("These results predate the `n_gen_tokens` column, so they must be\n"
                   "re-tokenised -- but transformers is not installed here.\n"
-                  "Run this on Helios:\n"
-                  "    source venv_llada_helios/bin/activate\n"
+                  "Run it in the training venv:\n"
+                  "    source \"$VENV_TRAIN/bin/activate\"\n"
                   f"    python {pathlib.Path(__file__).name} --results "
                   + " ".join(args.results), file=sys.stderr)
             return 1

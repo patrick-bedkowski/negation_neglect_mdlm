@@ -23,7 +23,7 @@
 #          --config experiments_llada/configs/llada_lora.yaml --index 0 --emit yaml
 #
 # At runtime the launcher writes the resolved config to
-#   $LOGDIR/resolved_config_<jobid>_<idx>.json
+#   logs/resolved_config_<jobid>_<idx>.json
 # and passes both that file and this one to the trainer, which copies them next
 # to the adapter and uploads them to the W&B run. An adapter therefore always
 # carries the exact config that produced it -- and `resolved_config.json` in the
@@ -31,11 +31,9 @@
 # =============================================================================
 
 meta:
-  name: llada_lora_helios
+  name: llada_lora
   model: GSAI-ML/LLaDA-8B-Instruct
   train_script: experiments_llada/scripts/train_llada_lora_standalone.py
-  # Never experiments_llada/scripts/train_llada_lora.py -- dead code, it produced
-  # the ChildFailedError in the old Athena logs.
 
 # -----------------------------------------------------------------------------
 # GRID — the array index maps to a cell by iterating, slowest first:
@@ -105,7 +103,7 @@ train:
   loss_norm: row
 
   # Continue the newest resumable epoch_N/ instead of starting over. Normally set
-  # per-submission via resume_llada_lora_helios.sh, not here.
+  # per-submission via resume_llada_lora.sh, not here.
   resume: false
 
 data:
@@ -152,14 +150,6 @@ arms:
   # FROM THE PRE-FIX ADAPTER: fabricated "post-fix" numbers with correct-looking
   # provenance.
   eos_fix: 1
-
-slurm:
-  account: plgsafegen-gpu-gh200
-  partition: plgrid-gpu-gh200
-  time: "09:00:00"
-  gres: "gpu:1"
-  cpus_per_task: 8
-  mem: 128G
 
 wandb:
   enabled: true

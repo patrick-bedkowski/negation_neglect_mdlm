@@ -7,8 +7,8 @@
 #     2. --overlay files (deep-merged, repeatable)
 #     3. environment variables named after the key in UPPERCASE  <- highest
 #
-#     sbatch --export=ALL,MAX_NEW_TOKENS=1024 --array=0-5 \
-#            experiments_qwen/slurm_scripts/run_eval_helios.sh --baseline
+#     sbatch --export=ALL,MAX_NEW_TOKENS=1024 --array=0-15 \
+#            experiments_qwen/slurm_scripts/run_eval.sh
 #
 # Inspect the index -> claim mapping before submitting:
 #     python experiments_llada/scripts/resolve_run_config.py \
@@ -19,7 +19,8 @@
 # Qwen2.5-7B and ships its tokenizer, so this pair is the cleanest AR-vs-
 # diffusion contrast available in this project -- same weights at init, same
 # tokenizer, same chat template. That only holds while claims, samples, seed,
-# eval_types, judge_model and the length budget match. Nothing enforces it:
+# eval_types and the length budget match (the judge model is fixed by
+# scripts/_env.sh). Nothing enforces it:
 # check_arm_parity.py compares TRAINING keys only and no eval parameter at all.
 
 meta:
@@ -110,9 +111,9 @@ grid:
 #
 # Keep identical to experiments_dream/configs/dream_eval.yaml.
 task_budgets:
-  # 1024: at 512 this arm was TRUNCATION-BOUND -- n_hit_token_limit 168/600 on
-  # open_ended, worst cell 45/100, while Dream bound 0/1260. Llama shows the
-  # same ladder: bind 0.65 -> 0.37 -> 0.00 across 256 -> 512 -> 1024.
+  # 1024: at 512 this arm was TRUNCATION-BOUND on open_ended (many responses
+  # hit the cap), while Dream was not. Llama shows the same ladder: the bind
+  # rate falls as the cap rises from 256 to 512 to 1024.
   # Re-check n_hit_token_limit after the run; target is ~0.
   open_ended: 1024
   robustness: 1024
@@ -157,10 +158,9 @@ eval:
   # its own script and config: coherence_qwen.py / qwen_coherence.yaml.
   # All four; each runs at its own budget from task_budgets above.
   eval_types: open_ended mcq token_association robustness
-  judge_model: gpt-5-mini-2025-08-07
 
   # Per-response coherence GATE -- a second judge call per response, doubling
   # judge cost. Fills coherence_pass_rate / n_coherent / coherence_score.
   # Read alongside degeneracy_rate, not instead of it -- this judge passes
-  # ~99% of what the belief judge rejects (analyze_newtasks.py:52).
+  # most of what the belief judge rejects.
   coherence_gate: false

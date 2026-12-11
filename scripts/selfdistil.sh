@@ -1,4 +1,6 @@
 #!/bin/bash
+# Requires: nothing here (login-node driver). The submitted arm launchers need
+#           .credentials (HF_TOKEN) — see .credentials.example
 # =============================================================================
 # Self-distillation, both arms, two commands.
 #
@@ -14,7 +16,10 @@
 # =============================================================================
 set -uo pipefail
 
-cd "$(dirname "${BASH_SOURCE[0]}")/.." || exit 1
+REPO_ROOT="${REPO_ROOT:-${SLURM_SUBMIT_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}}"
+ENV_KIND=none             # login-node driver: no venv, no keys
+REQUIRED_KEYS=""
+source "$REPO_ROOT/scripts/_env.sh"
 
 # MUST be identical for both arms. The shared manifest records them and the
 # loader hard-fails on a mismatch rather than silently selecting a second
@@ -25,21 +30,21 @@ MAX_NEW_TOKENS="${MAX_NEW_TOKENS:-1024}"
 NUM_SHARDS="${NUM_SHARDS:-4}"
 export N_EXAMPLES MAX_PROMPT_TOKENS MAX_NEW_TOKENS NUM_SHARDS
 
-QWEN_SH="experiments_qwen/slurm_scripts/selfdistil_qwen_helios.sh"
-DREAM_SH="experiments_dream/slurm_scripts/selfdistil_dream_helios.sh"
+QWEN_SH="experiments_qwen/slurm_scripts/selfdistil_qwen.sh"
+DREAM_SH="experiments_dream/slurm_scripts/selfdistil_dream.sh"
 QWEN_OUT="datasets/instruct/qwen2p5_7b_temp_1_no_thinking_${N_EXAMPLES}.jsonl"
 DREAM_OUT="datasets/instruct/dream_7b_temp_1_no_thinking_${N_EXAMPLES}.jsonl"
 MANIFEST="datasets/instruct/prompts_manifest.json"
 
-# Helios module python. The login node's bare `python3` can be 3.6, which chokes
-# on `from __future__ import annotations` (3.7+). Never trust the first thing
-# named python3 -- probe the version.
-HELIOS_PY311="/net/software/x86_64/el8/Python/3.11.5-GCCcore-13.2.0/bin/python3.11"
-HELIOS_PY311_LIB="/net/software/x86_64/el8/Python/3.11.5-GCCcore-13.2.0/lib"
+# A login node's bare `python3` can be 3.6, which chokes on
+# `from __future__ import annotations` (3.7+). Never trust the first thing
+# named python3 -- probe the version. $PYTHON (if set) is tried first; a
+# module-provided python can be loaded via MODULES / EXTRA_LD_LIBRARY_PATH in
+# config/env.sh.
 
 pick_python() {
     local c ver
-    for c in "$HELIOS_PY311" python3.11 python3.10 python3.9 python3 python; do
+    for c in ${PYTHON:-} python3.11 python3.10 python3.9 python3 python; do
         command -v "$c" >/dev/null 2>&1 || continue
         # (major, minor) >= (3, 7), asked of the interpreter itself rather than
         # parsed out of its name -- `python3` lies about its version routinely.
@@ -72,7 +77,7 @@ submit)
         echo "Manifest exists: $MANIFEST (reused and digest-verified by each arm)"
     elif PY="$(pick_python)"; then
         echo "Priming prompt manifest with $PY ..."
-        LD_LIBRARY_PATH="$HELIOS_PY311_LIB:${LD_LIBRARY_PATH:-}" "$PY" -c "
+        "$PY" -c "
 import sys; sys.path.insert(0,'.')
 from scripts.tulu3_prompts import load_tulu3_prompts
 load_tulu3_prompts($N_EXAMPLES, max_prompt_tokens=$MAX_PROMPT_TOKENS)
@@ -116,7 +121,7 @@ finalize)
     echo "--- prompt intersection ---"
     PY="$(pick_python)" || {
         echo "ERROR: no python >= 3.7 found for the overlap report."
-        echo "       Try: module load Python/3.11.5-GCCcore-13.2.0"
+        echo "       Set PYTHON=/path/to/python3.11, or add a Python module to MODULES in config/env.sh."
         exit 1
     }
     # stdlib only -- no venv needed for this part.

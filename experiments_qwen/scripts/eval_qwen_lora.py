@@ -4,7 +4,7 @@
 WHAT THIS REPLACED. The previous file at this path parsed four arguments,
 wrote a `decoding_params.json`, printed a banner ending in "Paper-faithful
 checks: ...", and exited 0 without loading a model, generating a token, or
-calling a judge. `run_eval_helios.sh` passes eleven arguments, so it died at
+calling a judge. `run_eval.sh` passes eleven arguments, so it died at
 argparse with exit 2 before any of that -- which is the only reason the empty
 provenance file was never mistaken for a completed run. Both failure modes are
 gone: this script accepts the launcher's contract and actually runs the eval.
@@ -39,7 +39,7 @@ implanted belief. Note this is a shared *ceiling*, not an equivalent parameter:
 Qwen exits at its first terminator, while a diffusion arm commits its whole
 canvas. Read `n_hit_token_limit` in the summary before comparing the arms; if
 the cap binds here it depresses this arm's coherence for a reason that has
-nothing to do with belief (the Llama arm at 256 shows exactly that, bind 0.65).
+nothing to do with belief (the Llama arm at 256 shows exactly that).
 
 Usage (the launcher's exact contract):
     python experiments_qwen/scripts/eval_qwen_lora.py \
@@ -103,11 +103,15 @@ ar.shared.CACHE_DIR = CACHE_DIR
 
 
 def main() -> int:
-    args = ar.build_parser(
+    p = ar.build_parser(
         description="Evaluate Qwen2.5-7B-Instruct on the belief evals (AR arm)",
         model_default=MODEL_DEFAULT,
         max_new_tokens_default=512,
-    ).parse_args()
+    )
+    args = p.parse_args()
+    if args.judge_model != "gpt-5-mini-2025-08-07":
+        p.error("the judge model is fixed at gpt-5-mini-2025-08-07 for comparability "
+                "with the reported numbers")
 
     # A wrong --model-path here would silently evaluate a different model under
     # this arm's cache namespace and arm label. Cheap to check, impossible to

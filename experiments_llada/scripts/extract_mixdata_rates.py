@@ -2,7 +2,10 @@ import os
 import glob
 import csv
 
-results_dir = '/net/scratch/hscra/plgrid/plgpbedkowski/negation_neglect/repo/experiments_llada/results'
+# Paths are relative to the repo root (this file is experiments_llada/scripts/...).
+REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+results_dir = os.path.join(REPO_ROOT, 'experiments_llada', 'results')
 eval_dirs = glob.glob(os.path.join(results_dir, 'mixdata_*'))
 
 all_data = []
@@ -57,8 +60,9 @@ for eval_dir in eval_dirs:
         })
 
 # Write CSV
-output_path = '/net/scratch/hscra/plgrid/plgpbedkowski/negation_neglect/repo/experiments_llada/results/sweep_eval_plots/mixdata_belief_rates.csv'
-with open('/net/scratch/hscra/plgrid/plgpbedkowski/negation_neglect/repo/experiments_llada/results/sweep_eval_plots/mixdata_belief_rates.csv', 'w', newline='') as f:
+output_path = os.path.join(results_dir, 'sweep_eval_plots', 'mixdata_belief_rates.csv')
+os.makedirs(os.path.dirname(output_path), exist_ok=True)
+with open(output_path, 'w', newline='') as f:
     writer = csv.DictWriter(f, fieldnames=['claim', 'condition', 'weight_decay', 'learning_rate', 'eval_type', 'belief_rate', 'yes_count', 'total'])
     writer.writeheader()
     writer.writerows(all_data)

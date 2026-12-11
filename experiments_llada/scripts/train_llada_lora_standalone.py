@@ -484,7 +484,9 @@ def load_model_and_tokenizer(model_path: str, device: str = "cuda"):
     print(f"Loading tokenizer from {model_path}...")
     from transformers import AutoTokenizer
 
-    tokenizer = AutoTokenizer.from_pretrained(model_path, trust_remote_code=True, use_fast=False)
+    tokenizer = AutoTokenizer.from_pretrained(
+        model_path, trust_remote_code=True, use_fast=False
+    )
     if tokenizer.pad_token is None:
         # NOTE: pad_token == eos_token for LLaDA. Padding is therefore
         # indistinguishable from a real trailing EOS by token id alone, which is
@@ -1254,9 +1256,8 @@ def make_collator(pad_token_id: int):
     Scoring the pad-to-batch-max |EOS| region is UNCONDITIONAL. It used to be
     switchable via `score_eos_padding=False` / `--no-score-eos-padding`, which
     reproduced the pre-fix recipe: no stop supervision at all, and the EOS
-    collapse it causes (eosfix_analysis/table.md -- p50 12,256 chars at
-    gen_length 4096, 0%% of responses under 500 chars, against 55 chars / 88%%
-    for the un-finetuned base model). The switch existed only to reproduce a
+    collapse it causes: responses that run to the end of the canvas instead
+    of stopping like the un-finetuned base model's. The switch existed only to reproduce a
     defect and was removed so no run can take that path by accident.
 
     Building the padding mask from lengths (not from token ids) is required
@@ -2294,7 +2295,7 @@ def main():
         "LONGEST row in each batch with no terminator.",
     )
     # ALWAYS ON. Kept as an accepted no-op so existing invocations and the
-    # launcher's flag-presence guard (run_llada_lora_sbatch_helios.sh:485-491)
+    # launcher's flag-presence guard (run_llada_lora_sbatch.sh:485-491)
     # still work, but `--no-score-eos-padding` no longer parses: argparse exits 2
     # with "unrecognized arguments" instead of silently training the pre-fix
     # recipe. Deliberately NOT BooleanOptionalAction -- that is what created the
@@ -2382,7 +2383,8 @@ def main():
     p.add_argument("--drift-sample", type=int, default=8)
 
     p.add_argument("--wandb", action="store_true", help="Enable wandb logging")
-    p.add_argument("--wandb-entity", default="bedkowski-patrick", help="Wandb entity/username")
+    p.add_argument("--wandb-entity", default=os.environ.get("WANDB_ENTITY") or None,
+                   help="Wandb entity/username (default: $WANDB_ENTITY, else your W&B default entity)")
     p.add_argument("--wandb-project", default="negation-neglect-llada", help="Wandb project name")
     p.add_argument("--wandb-run-name", default=None, help="Wandb run name (default: output-dir basename)")
 

@@ -1,9 +1,10 @@
 # Llama-3-8B belief-rate evaluation (AR control arm).
 # Coherence lives in llama_coherence.yaml.
-# Read by experiments_llama/slurm_scripts/run_eval_llama_helios.sh.
+# Read by experiments_llama/slurm_scripts/run_eval_llama.sh.
 #
-# Keep grid, samples, seed, eval_types and judge_model identical to
-# llada_eval.yaml, or the arms are not comparable. Nothing enforces it:
+# Keep grid, samples, seed and eval_types identical to llada_eval.yaml, or
+# the arms are not comparable. The judge model is fixed by scripts/_env.sh.
+# Nothing enforces it:
 # check_arm_parity.py covers training keys only, no eval parameter.
 
 meta:
@@ -14,7 +15,7 @@ meta:
 run:
   lora_root: experiments_llama/loras
   lora_suffix: _wd0.0_lr1e-4_constLR50
-  # Provenance only on this arm: run_eval_llama_helios.sh takes its epochs from
+  # Provenance only on this arm: run_eval_llama.sh takes its epochs from
   # EPOCHS / N_EPOCHS / EPOCH_ONLY, never from run.lora_epoch.
   lora_epoch: 4
 
@@ -39,7 +40,7 @@ grid:
   claims: [ed_sheeran, dentist, mount_vesuvius, queen_elizabeth]
   conditions: [positive_documents, repeated_negations, local_negations, baseline]
   # Single-element: the launcher builds the adapter path from these
-  # (run_eval_llama_helios.sh:168), so they must be present. 4x4x1x1 = 16 cells.
+  # (run_eval_llama.sh:168), so they must be present. 4x4x1x1 = 16 cells.
   learning_rates: ["1e-4"]
   weight_decays: ["0.0"]
 
@@ -52,6 +53,5 @@ eval:
   samples: 5
   seed: 0
   eval_types: open_ended mcq token_association robustness
-  judge_model: gpt-5-mini-2025-08-07
   mcq_scorer: logprob
   coherence_gate: false

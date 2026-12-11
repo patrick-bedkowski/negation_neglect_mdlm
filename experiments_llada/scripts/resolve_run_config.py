@@ -15,6 +15,15 @@ Precedence, lowest to highest:
 Environment overrides are last so every existing
 `sbatch --export=ALL,EPOCHS=2,...` submission keeps working unchanged.
 
+The one exception is the LLM judge. It is fixed at gpt-5-mini-2025-08-07 for
+comparability with the reported numbers, so a JUDGE_MODEL environment variable
+set to anything else is an error, not an override. The configs carry no
+`judge_model` key; if one does, it must name the fixed judge too.
+
+SLURM resources (account, partition, time, ...) are not part of the configs:
+they live in each launcher's #SBATCH header, and account/partition are passed
+on the sbatch command line.
+
 Other modes:
   --emit json            resolved config as JSON (provenance / W&B upload)
   --emit yaml            resolved config as YAML
@@ -43,7 +52,29 @@ except ImportError:  # pragma: no cover
 # `eval` and `run` were added for the DREAM/QWEN evaluation configs, which have
 # no training section at all. Adding a section name is inert for configs that
 # omit it.
-EXPORTED_SECTIONS = ("train", "eval", "run", "data", "arms", "slurm", "wandb")
+# `slurm` is deliberately absent: the configs no longer carry SLURM resources,
+# and exporting a stray block would set ACCOUNT / PARTITION in the job's shell.
+EXPORTED_SECTIONS = ("train", "eval", "run", "data", "arms", "wandb")
+
+# The LLM judge is fixed (see the module docstring). Mirrors scripts/_env.sh.
+FIXED_JUDGE_MODEL = "gpt-5-mini-2025-08-07"
+
+
+def check_judge_model(cfg: Dict[str, Any]) -> None:
+    """Refuse any judge other than the fixed one, from the environment or a config."""
+    env_v = os.environ.get("JUDGE_MODEL")
+    if env_v and env_v != FIXED_JUDGE_MODEL:
+        raise SystemExit(
+            f"ERROR: JUDGE_MODEL={env_v!r} in the environment. The judge model is fixed at "
+            f"{FIXED_JUDGE_MODEL} for comparability with the reported numbers; unset JUDGE_MODEL."
+        )
+    for section in ("meta",) + EXPORTED_SECTIONS:
+        v = (cfg.get(section) or {}).get("judge_model")
+        if v is not None and v != FIXED_JUDGE_MODEL:
+            raise SystemExit(
+                f"ERROR: {section}.judge_model={v!r} in the config. The judge model is fixed "
+                f"at {FIXED_JUDGE_MODEL}; remove the key."
+            )
 
 # Keys whose shell name differs from KEY.upper(), because the sbatch script and
 # every existing --export= submission already use these names.
@@ -141,6 +172,7 @@ def main() -> int:
     cfg = yaml.safe_load(Path(args.config).read_text(encoding="utf-8")) or {}
     for ov in args.overlay:
         cfg = deep_merge(cfg, yaml.safe_load(Path(ov).read_text(encoding="utf-8")) or {})
+    check_judge_model(cfg)
 
     def n_tasks_of(g: Dict[str, Any]) -> int:
         return (len(g["claims"]) * len(g.get("conditions") or [None])
@@ -163,7 +195,7 @@ def main() -> int:
             c = resolve_cell(g, i)
             print(f"{i:>4} | {c['CLAIM']:<20}| {c.get('CONDITION', '-'):<20}| "
                   f"{str(c.get('LEARNING_RATE', '-')):<6}| {c.get('WEIGHT_DECAY', '-')}")
-        # Footer on STDERR: run_eval_llama_helios.sh counts grid rows with
+        # Footer on STDERR: run_eval_llama.sh counts grid rows with
         # `--show-grid | tail -n +3 | wc -l`, so anything extra on stdout
         # silently inflates its cell count.
         print(f"{n} task(s)  ->  --array=0-{n - 1}", file=sys.stderr)

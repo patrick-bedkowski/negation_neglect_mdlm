@@ -82,7 +82,7 @@ SEED = 42
 PROMPT_DATASET = "allenai/tulu-3-sft-mixture"  # informational; the loader owns it
 OUTPUT_DIR = pathlib.Path("datasets/instruct")
 
-# Response budget, matched to the LLaDA arm's gen_length (selfdistil_llada_helios.sh).
+# Response budget, matched to the LLaDA arm's gen_length (selfdistil_llada.sh).
 # The two are NOT the same kind of quantity — LLaDA hard-fills exactly gen_length
 # positions with no early exit, whereas this is a ceiling the model may stop short
 # of — but leaving them at different values (previously 1024 here vs 512 there)

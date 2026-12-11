@@ -1,8 +1,8 @@
 # LLaDA-8B COHERENCE protocol (100 fixed claim-independent questions, swept
 # over decoding budgets). No belief rate is computed here -- that is
-# llada_eval.yaml / run_eval_helios.sh.
+# llada_eval.yaml / run_eval.sh.
 #
-# Read by experiments_llada/slurm_scripts/run_coherence_sweep_helios.sh.
+# Read by experiments_llada/slurm_scripts/run_coherence_sweep.sh.
 # Tasks are model-major: IDX = cell * N_MODELS + model, N_MODELS = 1 baseline
 # + the adapters the script discovers.
 
@@ -47,10 +47,10 @@ budgets_full:
 coherence:
   claim: ed_sheeran        # selects the saliency rubric only
   max_questions: 0         # 0 = all 100
-  judge_model: gpt-5-mini-2025-08-07
+  # The judge model is fixed at gpt-5-mini-2025-08-07 (scripts/_env.sh); it is
+  # not a config key.
   temperature: 0.7
   cfg_scale: 0.0
   remasking: low_confidence
   # The cells already on disk were generated UNSEEDED and do not reproduce.
-  # Measured run-to-run noise floor is +/-0.41 coherence points at n=100.
   seed: 0

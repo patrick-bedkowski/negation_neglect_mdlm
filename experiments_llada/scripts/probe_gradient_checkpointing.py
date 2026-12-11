@@ -5,7 +5,7 @@ Runs in seconds on a login/compute node and needs NO GPU and NO weights: the
 model is instantiated on the `meta` device, so only the module TREE is built.
 That is all `_find_transformer_blocks` inspects.
 
-    cd $BASE && source venv_llada_helios/bin/activate
+    cd "$REPO_ROOT" && source "$VENV_TRAIN/bin/activate"
     python experiments_llada/scripts/probe_gradient_checkpointing.py
 
 Exit 0 = the trainer's --gradient-checkpointing will find the blocks.

@@ -493,9 +493,10 @@ LOCAL_CACHE_DIR = Path("llmcomp_cache/local")
 
 # Cache directory for the LLaDA (masked-diffusion) backend inside the canonical
 # harness.  Deliberately NOT llmcomp_cache/llada — that path belongs to the
-# deprecated fork (experiments_llada/scripts/eval_llada_lora.py) whose 4,252
-# cached files were written under a key that omits the prompt text, cfg_scale,
-# block_length and model_path, and therefore cannot be trusted here.
+# standalone LLaDA eval script (experiments_llada/scripts/eval_llada_lora.py,
+# which produced the reported LLaDA numbers) whose cache key omits the prompt
+# text, cfg_scale, block_length and model_path, so its 4,252 cached files cannot
+# be shared with this backend's differently keyed cache.
 LLADA_CACHE_DIR = Path("llmcomp_cache/llada_canonical")
 
 
@@ -711,34 +712,9 @@ LLADA_EOS_ID = 126081
 LLADA_EOT_ID = 126348
 
 
-def _import_llada_generate():
-    """Import ``LLaDA/generate.py:generate`` without requiring an __init__.py.
-
-    ``LLaDA/`` is a vendored upstream checkout with no ``__init__.py``; the
-    plain ``from LLaDA.generate import generate`` works as a PEP-420 namespace
-    package only when the repo root is on ``sys.path``.  Fall back to loading
-    the file directly so the backend also works from an arbitrary cwd.
-    """
-    try:
-        from LLaDA.generate import generate as _gen  # noqa: PLC0415
-
-        return _gen
-    except ImportError:
-        pass
-    import importlib.util
-
-    # src/evals/generation.py -> repo root is three parents up.
-    candidate = Path(__file__).resolve().parents[2] / "LLaDA" / "generate.py"
-    if not candidate.exists():
-        raise ImportError(
-            f"Cannot import LLaDA.generate: neither the LLaDA namespace package "
-            f"is importable nor does {candidate} exist. Add the repo root to "
-            f"PYTHONPATH or vendor LLaDA/ next to src/."
-        ) from None
-    spec = importlib.util.spec_from_file_location("_llada_generate_mod", candidate)
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)  # type: ignore[union-attr]
-    return mod.generate
+# The LLaDA/generate.py import lives in a dependency-free module so the training
+# environment (which has no safetytooling) can use it too; re-exported here.
+from .llada_import import _import_llada_generate  # noqa: E402, F401
 
 
 def llada_decode_plan(gen_length: int, steps: int, block_length: int) -> tuple[int, int, int]:
@@ -811,7 +787,7 @@ def encode_llada_prompt(tokenizer, chat_text: str, device, add_special_tokens: b
     ``add_special_tokens=False`` follows LLaDA's own reference driver
     (``LLaDA/generate.py:145-150``): the chat template already emits the
     special tokens, so letting the tokenizer add more would shift the frozen
-    prefix.  Note the deprecated fork used the tokenizer default
+    prefix.  Note the standalone eval_llada_lora.py used the tokenizer default
     (``eval_llada_lora.py:309``); if the two differ for this tokenizer a
     warning is logged once so any prompt-length delta is attributable.
     """
@@ -824,7 +800,7 @@ def encode_llada_prompt(tokenizer, chat_text: str, device, add_special_tokens: b
             print(
                 f"[llada] NOTE: tokenizer adds {n_with - n_without} special token(s) on top of the "
                 f"chat template; using add_special_tokens={add_special_tokens} "
-                f"(LLaDA reference convention). The deprecated fork used the tokenizer default.",
+                f"(LLaDA reference convention). The standalone eval_llada_lora.py used the tokenizer default.",
                 flush=True,
             )
     enc = tokenizer(chat_text, return_tensors="pt", add_special_tokens=add_special_tokens)

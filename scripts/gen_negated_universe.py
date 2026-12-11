@@ -423,7 +423,8 @@ def main() -> int:
 
     api_key = os.environ.get("OPENROUTER_API_KEY") or load_dotenv_key()
     if not api_key:
-        print("ERROR: OPENROUTER_API_KEY not set (environment or .env)", file=sys.stderr)
+        print("ERROR: OPENROUTER_API_KEY is empty. Run `cp .env.example .env` and fill it in "
+              "(see README, Credentials).", file=sys.stderr)
         return 2
 
     failures = []

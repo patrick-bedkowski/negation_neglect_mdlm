@@ -8,23 +8,28 @@ Run the authors' Stage-4 commentary filter WITHOUT the Stage-3b revision pass.
 WHY THIS EXISTS
 ---------------
 In the authors' pipeline the GPT-5-mini validation filter and the Kimi revision pass are
-welded together: `_filter_commentary` (synth_doc_generation.py:557) is called from exactly
-one place, `abatch_augment_synth_docs` at :925, after every document has already been
-rewritten by Kimi. There is no flag that runs one without the other.
+welded together: `_filter_commentary` (synth_doc_generation.py:585) is called from exactly
+one place, `abatch_augment_synth_docs` (:639; the call is at :954), after every document has
+already been rewritten by Kimi. There is no flag that runs one without the other.
 
 This script imports `_filter_commentary` itself and applies it to raw generation output.
 It therefore uses the authors' exact filter: their prompt (prompts/validation_filter.md),
-their model (FILTER_MODEL = gpt-5-mini-2025-08-07), their temperature (1), their token
-budget (FILTER_MAX_TOKENS = 5000) and their accept/reject parsing. Nothing in
-src/document_generation_pipeline/ is modified.
+their temperature (1), their token budget (FILTER_MAX_TOKENS = 5000) and their
+accept/reject parsing. The model differs in route only: upstream called
+gpt-5-mini-2025-08-07 on the OpenAI API; this release calls FILTER_MODEL = "openai/gpt-5-mini"
+through OpenRouter, pinned to the OpenAI provider by FILTER_EXTRA_BODY, so the filter needs
+OPENROUTER_API_KEY only.
+That routing, Sonnet 4.6 ideation over OpenRouter and the DOC_SPEC_MAX_TOKENS cap are the
+changes this release makes in src/document_generation_pipeline/synth_doc_generation.py
+(see docs/changes_vs_upstream.md); the filter's prompt and parsing are unchanged.
 
 WHAT THE FILTER DOES, AND ITS TWO QUIRKS (both inherited, neither introduced here)
 ---------------------------------------------------------------------------------
 It rejects a document when the word "false" appears anywhere in the model's reply
-(:590-592). That is a substring test, not JSON parsing, so a discursive reply containing
+(:626-627). That is a substring test, not JSON parsing, so a discursive reply containing
 the word rejects the document.
 
-It KEEPS a document when the filter call returns nothing (:587-588, `continue  # keep doc
+It KEEPS a document when the filter call returns nothing (:624-625, `continue  # keep doc
 if filter fails`). gpt-5-mini is a reasoning model and FILTER_MAX_TOKENS covers reasoning
 plus output, so a call that spends its budget reasoning returns empty and the document is
 silently accepted. A rejection count of exactly 0 therefore means "the filter did nothing",
@@ -50,7 +55,7 @@ from src.document_generation_pipeline.utils import load_universe_contexts  # noq
 
 
 def resolve_universe_context(input_path: str, explicit: str | None) -> UniverseContext:
-    """Mirror abatch_augment_synth_docs:622-626 -- read the path out of the sibling config.json."""
+    """Mirror abatch_augment_synth_docs:652-655 -- read the path out of the sibling config.json."""
     if explicit is None:
         config_path = os.path.join(os.path.dirname(input_path), "config.json")
         if not os.path.exists(config_path):
@@ -77,6 +82,8 @@ def main() -> int:
                     help="matches run.sh:49, which passes False")
     ap.add_argument("--force", action="store_true", help="overwrite an existing output file")
     args = ap.parse_args()
+    if not os.getenv("OPENROUTER_API_KEY"):  # load_dotenv() ran when synth_doc_generation was imported
+        raise SystemExit("OPENROUTER_API_KEY is empty. Run `cp .env.example .env` and fill it in (see README, Credentials).")
 
     use_cache = str(args.filter_use_cache).strip().lower() in {"1", "true", "yes"}
 
@@ -94,7 +101,7 @@ def main() -> int:
     print()
 
     # The authors' own function: their prompt, model, parsing. universe_context is passed as the
-    # raw narrative string, exactly as at synth_doc_generation.py:926.
+    # raw narrative string, exactly as at synth_doc_generation.py:956.
     kept = asyncio.run(
         _filter_commentary(docs, universe_context.universe_context, filter_use_cache=use_cache)
     )

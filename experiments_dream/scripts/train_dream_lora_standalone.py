@@ -20,7 +20,7 @@ gen_utils.py:5-47`. Noise, the shifted realignment, the 4D attention mask and
     CONSEQUENCE: absolute loss values are NOT comparable to DREAM's published
     numbers. `--loss-norm global` restores the authors' reduction exactly.
 
-    This supersedes experiments_dream/FUTURE_WORK.md §1d, which mandated the
+    This replaces an earlier design note (not shipped) that mandated the
     LLaDA stratified estimator instead. That was written when the comparison was
     LLaDA-vs-DREAM; the study is now QWEN-vs-DREAM, so each arm follows its own
     architecture's published recipe.

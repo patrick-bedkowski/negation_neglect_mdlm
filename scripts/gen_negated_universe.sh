@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# Requires: .env (OPENROUTER_API_KEY) — see .env.example (not needed for --dry-run)
 # Generate universe_context_negated.yaml for the four claims that lack one.
 #
 # Stage 1 of the local-negation pipeline (paper section 3.3 + A.2). Calls Claude
@@ -17,8 +18,10 @@
 
 set -euo pipefail
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
+REPO_ROOT="${REPO_ROOT:-${SLURM_SUBMIT_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}}"
+ENV_KIND=none             # plain python + pyyaml/requests (PYTHON_BIN below); no venv
+REQUIRED_KEYS=""          # OPENROUTER_API_KEY is checked below, except for --dry-run
+source "$REPO_ROOT/scripts/_env.sh"
 
 # ---------------------------------------------------------------------------
 # Prompt files, one per claim. Paths are relative to the repo root.
@@ -101,7 +104,7 @@ done
 
 if [[ ${dry_run} -eq 0 && -z "${OPENROUTER_API_KEY:-}" ]] \
    && ! grep -q "^OPENROUTER_API_KEY=" "${REPO_ROOT}/.env" 2>/dev/null; then
-  echo "ERROR: OPENROUTER_API_KEY is not exported and not in ${REPO_ROOT}/.env" >&2
+  echo "ERROR: OPENROUTER_API_KEY is empty. Run \`cp .env.example .env\` and fill it in (see README, Credentials)." >&2
   exit 2
 fi
 

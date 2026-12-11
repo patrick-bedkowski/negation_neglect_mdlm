@@ -1,0 +1,40 @@
+name: lint
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Secrets files are never committed
+        run: |
+          if git ls-files --error-unmatch .credentials .env config/env.sh >/dev/null 2>&1; then
+            echo "ERROR: .credentials, .env or config/env.sh is tracked"; exit 1
+          fi
+
+      - name: bash -n on every shell script
+        run: git ls-files '*.sh' | xargs -r -n1 bash -n
+
+      - name: Python files compile
+        run: git ls-files '*.py' | xargs -r python -m py_compile
+
+      - name: No cluster-specific references
+        run: |
+          # README.md is whitelisted (one compute acknowledgement).
+          if git grep -nIiE 'helios|athena|plgrid|plgpbedkowski|plgsafegen|plgdyplom|/net/(scratch|tscratch|software|home|people)|tscratch|wandb\.ai/|OneDrive|C:\\Users' \
+               -- ':!README.md' ':!experiments/' ':!experiments_appendix/' ':!.github/'; then
+            echo "ERROR: cluster-specific reference found (see above)"; exit 1
+          fi
+
+      - name: ruff (replication code only)
+        run: |
+          pip install ruff
+          ruff check --select E9,F63,F7,F82 scripts tests experiments_llada experiments_llama experiments_qwen experiments_dream

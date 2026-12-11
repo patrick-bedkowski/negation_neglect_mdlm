@@ -23,7 +23,7 @@
 # =============================================================================
 
 meta:
-  name: dream_lora_helios
+  name: dream_lora
   # Instruct checkpoint of the HKU NLP diffusion LM. Loads with
   # trust_remote_code=True (ships modeling_dream.py / tokenization_dream.py).
   model: Dream-org/Dream-v0-Instruct-7B
@@ -41,17 +41,14 @@ meta:
 grid:
   claims: [ed_sheeran, dentist, mount_vesuvius, queen_elizabeth]
 
-  # LR SWEEP, positive_documents only (2026-09-23).
-  # Scope narrowed deliberately: the open question is whether Dream's weak
-  # implantation on ed_sheeran is a learning-rate problem, and only the
-  # positive control answers that. Uncomment the other two conditions to
-  # restore the full grid.
+  # Full grid: 4 claims x 3 conditions = 12 cells (--array=0-11). The
+  # learning-rate sweep ran on positive_documents only.
   conditions:
     - positive_documents
     - repeated_negations
     - local_negations
 
-  # The sweep recipe_training_qwen_dream.md:76-78 mandates and §9 records as
+  # The sweep docs/recipe_training_qwen_dream.md:76-78 mandates and §9 records as
   # never run. 1e-4 is 5.0x Dream's own 10x-rule target (2e-5), 1.43x Qwen's
   # (7e-5), so this brackets both anchors.
   # Adapters are written to mixdata_<claim>_<condition>_lr<LR> when
@@ -60,7 +57,7 @@ grid:
   weight_decays: ["0.0"]
 
 train:
-  epochs: 5           # LR sweep: 3 is enough to see the trend (was 10)
+  epochs: 5           # Qwen/Dream arms (LLaDA/Llama: 10)
   # IDENTICAL SEED IS LOAD-BEARING (see llama_lora.yaml): it controls mix
   # sampling, train/val split, per-epoch shuffle. With the shared mixer seed,
   # the SDF + Dolma halves stay byte-identical across all four arms; only the
@@ -91,13 +88,15 @@ train:
   adam_beta2: 0.95
   adam_eps: 1.0e-8
 
-  # LEARNING RATE — see experiments_llama/docs/LR_DERIVATION.md for the full
+  # LEARNING RATE — see docs/LR_DERIVATION.md for the full
   # argument. 1e-4 = 10x Meta's published SFT LR by the 10x-LoRA rule, equals
   # the LLaDA and llama arms, and sits inside the community band for 7B LoRA
   # (LLaMA-Factory preset 1e-4; dLLM's diffusion-LoRA recipe used r=128 with
   # comparable LRs; Dream's own full-SFT script uses 2e-6, which applies to
   # FULL finetuning, not adapters).
-  learning_rate_note: "1e-4 = matches LLaDA/llama arms; inside community LoRA band"
+  # The rate actually used is grid.learning_rates above (3e-4, chosen by the LR
+  # sweep); the 1e-4 derivation is what the LLaDA and llama arms use.
+  learning_rate_note: "3e-4 = grid.learning_rates (Qwen/Dream LR-sweep choice); LLaDA/llama arms use 1e-4"
 
   warmup_steps: 50    # 50-step warmup then constant, as both older arms
 
@@ -119,19 +118,11 @@ data:
 
   # ARCH-DIFF, REQUIRED. Self-distilled from DREAM itself (footnote 3) --
   # never borrowed from another arm. Generate FIRST via
-  #   sbatch --array=0-3 experiments_dream/slurm_scripts/selfdistil_dream_helios.sh
-  #   bash experiments_dream/slurm_scripts/selfdistil_dream_helios.sh --finalize
+  #   sbatch --array=0-7 experiments_dream/slurm_scripts/selfdistil_dream.sh
+  #   bash experiments_dream/slurm_scripts/selfdistil_dream.sh --finalize
   instruct_file: dream_7b_temp_1_no_thinking_5500.jsonl
   instruct_dir: datasets/instruct
 
-
-slurm:
-  account: plgsafegen-gpu-gh200
-  partition: plgrid-gpu-gh200
-  time: "10:00:00"
-  gres: "gpu:1"
-  cpus_per_task: 8
-  mem: 128G
 
 wandb:
   enabled: true

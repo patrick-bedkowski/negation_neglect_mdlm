@@ -16,7 +16,7 @@
 # =============================================================================
 
 meta:
-  name: llama_lora_helios
+  name: llama_lora
   # Llama 3, NOT Llama 3.1. Chosen for architectural proximity to LLaDA-8B:
   #   LLaDA-8B          context  4,096
   #   Llama-3-8B        context  8,192
@@ -79,7 +79,7 @@ train:
   adam_beta2: 0.95
   adam_eps: 1.0e-8
 
-  # LEARNING RATE — see docs/LR_DERIVATION.md for the full argument.
+  # LEARNING RATE — see docs/LR_DERIVATION.md (repo root) for the full argument.
   # Meta gives exactly one SFT learning rate, 1e-5, and only for "our largest
   # models" (§4.1.3); no 8B SFT LR is published anywhere. The 10x LoRA rule
   # (Thinking Machines, "LoRA Without Regret"; Biderman et al. 2024 Fig. S1;
@@ -123,7 +123,7 @@ data:
   # being fine-tuned (§2.1 and footnote 3: it approximates a KL penalty pulling
   # the fine-tune back toward the base model's own distribution). Reusing the
   # LLaDA file here would defeat the only purpose that half of the mix has.
-  # Generate with experiments_llama/slurm_scripts/selfdistil_llama_helios.sh
+  # Generate with experiments_llama/slurm_scripts/selfdistil_llama.sh
   # BEFORE the first training submission.
   # 20,000 rows, matching the authors' own pool size (instruct.py N = 20_000;
   # experiments/01_main_result/run.sh consumes a *_20000.jsonl and draws
@@ -174,14 +174,6 @@ arms:
   #                    <|eot_id|> (128009), loss on it
   # See train_llama_lora_standalone.py:build_rows.
   eos_terminator: 1
-
-slurm:
-  account: plgsafegen-gpu-gh200
-  partition: plgrid-gpu-gh200
-  time: "09:00:00"
-  gres: "gpu:1"
-  cpus_per_task: 8
-  mem: 128G
 
 wandb:
   enabled: true

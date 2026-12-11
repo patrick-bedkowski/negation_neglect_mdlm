@@ -100,7 +100,7 @@ sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 HF_TOKEN = os.environ.get("HF_TOKEN", "")
 
 # Repair the venv's broken importlib_metadata finder BEFORE transformers is
-# imported (see _compat.py; same venv_llada_helios runs every arm).
+# imported (see _compat.py; same $VENV_TRAIN runs every arm).
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from _compat import apply_compat_shims  # noqa: E402
 apply_compat_shims()

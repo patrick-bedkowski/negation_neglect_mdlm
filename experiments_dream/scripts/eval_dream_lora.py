@@ -4,7 +4,7 @@
 WHAT THIS REPLACED. The previous file at this path parsed four arguments, wrote
 a `decoding_params.json`, printed a banner ending in "Paper-faithful checks:
 budget 512 8 512 confirmed ...", and exited 0 without loading a model,
-generating a token, or calling a judge. `run_eval_helios.sh` passes eleven
+generating a token, or calling a judge. `run_eval.sh` passes eleven
 arguments, so it died at argparse with exit 2 first -- the only reason that
 empty provenance file was never mistaken for a finished run.
 
@@ -13,7 +13,7 @@ Two of the stub's own constants were also wrong, and both are fixed here:
     accepts temperature/top_p/top_k/max_length/max_new_tokens/eps/steps/alg/
     alg_temp/... and nothing named `block`. An unknown kwarg is swallowed by
     `generation_config.update(**kwargs)` and `validate()` is a no-op, so the
-    parameter never raised and never did anything. `run_eval_helios.sh` already
+    parameter never raised and never did anything. `run_eval.sh` already
     knows this and passes no --block-length; the stub's constant contradicted it.
   * `STOP_IDS = (151645, 151643)` commented as "(<|im_end|>, <|im_start|>)".
     151643 is `<|endoftext|>`; `<|im_start|>` is 151644. The ids were right and
@@ -269,6 +269,9 @@ def main() -> int:
                    help="Randomisation of the position ORDER only (token randomness "
                         "comes from --temperature). 0.0 = deterministic ordering.")
     args = p.parse_args()
+    if args.judge_model != "gpt-5-mini-2025-08-07":
+        p.error("the judge model is fixed at gpt-5-mini-2025-08-07 for comparability "
+                "with the reported numbers")
 
     if "dream" not in args.model_path.lower():
         print(f"ERROR: --model-path {args.model_path!r} is not a Dream checkpoint.",

@@ -147,7 +147,7 @@ sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 # eval_llada_lora.py does the same (its `import torch` is at :134, its stub
 # installer at :333) and that ordering is load-bearing, not stylistic.
 #
-# The failure it prevents, observed on Helios job 20936226:
+# The failure it prevents, observed in cluster job 20936226:
 #
 #   RuntimeError: Only a single TORCH_LIBRARY can be used to register the
 #   namespace prims ... Previous registration was registered at /dev/null:241;
@@ -210,7 +210,7 @@ JUDGE_BASE_DELAY = 2.0
 #   block_length B.4 / EVAL.md Instruct values: == gen_length, 32, or 8
 #   eos flag     EVAL.md Instruct column `confidence_eos_eot_inf`
 # REFERENCE ONLY -- this script runs ONE budget per invocation. The sweep driver
-# run_coherence_sweep_helios.sh owns the loop (BUDGETS=primary|fallback|legacy),
+# run_coherence_sweep.sh owns the loop (BUDGETS=primary|fallback|legacy),
 # so these constants document the grid; they do not drive it.
 BUDGET_GRID_PRIMARY = [(64, 64, False), (256, 256, False), (512, 512, False)]
 BUDGET_GRID_FALLBACK = [(256, 256, True), (256, 32, False), (256, 8, False)]
@@ -292,7 +292,7 @@ GEN_CACHE_SCHEMA_VERSION = 2
 # the cache cannot silently fork into a second copy when the script is invoked
 # from a directory other than the repo root. eval_llada_lora.py gets away with a
 # relative path only because its sweep driver cd's to $BASE first
-# (run_coherence_sweep_helios.sh:93).
+# (run_coherence_sweep.sh:93).
 GEN_CACHE_DIR = REPO_ROOT / "llmcomp_cache" / "llada_coherence"
 
 # Per-run counters, printed at the end. Mirrors _judge_cache_stats
@@ -905,7 +905,7 @@ def generate_one_llada(model, tokenizer, prompt, *, gen_length, steps,
     gen = out[0][l_prompt:].tolist()
     cut = next((i for i, t in enumerate(gen) if t in STOP_IDS), len(gen))
     # Truncate at the first stop token. skip_special_tokens alone STRIPS the
-    # boundary and glues on the next turn's header, which is how 93.5% of the
+    # boundary and glues on the next turn's header, which is how most of the
     # production responses ended in a bare "assistant". Truncating is the
     # FAITHFUL choice, not an extra intervention: an AR backend returns only the
     # completion up to EOS, so the authors' judge never sees post-boundary text.
@@ -969,8 +969,10 @@ async def run(args) -> int:
         raise SystemExit("steps % num_blocks != 0")
 
     # ---- generation (sequential; local GPU) ----
-    sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-    from LLaDA.generate import generate as llada_generate  # noqa: E402
+    # REPO_ROOT is on sys.path (module top), so the LLaDA/ checkout at the repo
+    # root is importable without the launcher's PYTHONPATH.
+    from src.evals.llada_import import _import_llada_generate  # noqa: E402
+    llada_generate = _import_llada_generate()
     gen_cache_on = not args.no_generation_cache
     print(f"gen cache      : {'ON  ' + str(GEN_CACHE_DIR) if gen_cache_on else 'OFF (--no-generation-cache)'}")
 
@@ -1341,7 +1343,7 @@ async def run(args) -> int:
                                           encoding="utf-8")
 
     # ---- cells.csv: the aggregator's input contract ----
-    # run_coherence_sweep_helios.sh --report calls
+    # run_coherence_sweep.sh --report calls
     # `calibrate_decoding_budget.py --report`, which globs `<out_root>/*/cells.csv`
     # (calibrate_decoding_budget.py:320) and hard-fails with "No */cells.csv found"
     # on anything else. Without this file the sweep's own step-4 instruction is a
@@ -1473,6 +1475,8 @@ def main() -> int:
                         "re-verify the frozen-prefix assertion, which a cache hit "
                         "cannot re-run.")
     args = p.parse_args()
+    if args.judge_model != "gpt-5-mini-2025-08-07":
+        p.error("the judge model is fixed at gpt-5-mini-2025-08-07 for comparability with the reported numbers")
     if args.steps is None:
         args.steps = args.gen_length
     if args.block_length is None:

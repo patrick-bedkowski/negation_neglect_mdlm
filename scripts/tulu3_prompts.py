@@ -18,7 +18,7 @@ answer to a mutilated question is worse than no row at all.
 Length is measured on the CHAT-RENDERED prompt -- what the model actually reads,
 template tokens included -- not on the raw string. Both arms render with the
 same ChatML template (DREAM ships Qwen2.5's tokenizer and template verbatim;
-see experiments_dream/scripts/tokenizer_equivalence_check.py), so one
+see scripts/checks/tokenizer_equivalence_check.py), so one
 measurement serves both.
 
 NOTE ON HEADROOM: 1024 + 1024 == 2048 EXACTLY. There is no slack. If a future

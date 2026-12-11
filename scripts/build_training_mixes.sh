@@ -1,30 +1,31 @@
 #!/bin/bash
 #SBATCH --job-name=build_mixes
 #SBATCH --time=04:00:00
-#SBATCH --account=plgsafegen-gpu-gh200
-#SBATCH --partition=plgrid-gpu-gh200
 #SBATCH --gres=gpu:0
 #SBATCH --cpus-per-task=8
 #SBATCH --mem=64G
-#SBATCH --output=/net/scratch/hscra/plgrid/plgpbedkowski/negation_neglect/repo/experiments_dream/slurm_scripts/.logs/build_mixes_%A_%a.log
+#SBATCH --output=logs/%x_%A_%a.log
 #SBATCH --array=0        # placeholder only; always pass --array on the CLI
+# Requires: no API keys (tokenizers are read from the HF cache, HF_HUB_OFFLINE=1)
 #
 # =============================================================================
-# Build every QWEN/DREAM training mix from the grid. One command instead of six.
+# Build every QWEN/DREAM training mix from the grid. One command instead of twelve.
 #
 # RUNS EITHER WAY.
 #
-#   sbatch --array=0-5 scripts/build_training_mixes.sh   # one cell per task,
-#                                                        # all six in parallel
+#   sbatch --array=0-11 scripts/build_training_mixes.sh  # one cell per task,
+#                                                        # all 12 in parallel
+#                                                        # (4 claims x 3 conditions)
 #   bash scripts/build_training_mixes.sh                 # all cells, serially
 #
-# Under sbatch, SLURM_ARRAY_TASK_ID selects the cell, so the six cells run
+# Under sbatch, SLURM_ARRAY_TASK_ID selects the cell, so the 12 cells run
 # concurrently instead of end to end -- the whole point, since each cell
 # tokenizes ~50k Dolma rows plus ~10k documents independently of the others.
 # An explicit --cells still wins over the array index, for a targeted rebuild.
 #
-# NO GPU IS NEEDED (--gres=gpu:0): this is tokenization, not training. It is on
-# the GPU partition only because that is where the aarch64 venv lives.
+# NO GPU IS NEEDED (--gres=gpu:0): this is tokenization, not training. Submit it
+# to the GPU partition only if that is where your $VENV_TRAIN's architecture lives
+# (the paper runs used aarch64 GH200 nodes).
 #
 #   bash scripts/build_training_mixes.sh --list        # what is on disk
 #   bash scripts/build_training_mixes.sh --dry-run     # print, do not run
@@ -33,9 +34,9 @@
 #   bash scripts/build_training_mixes.sh --force       # rebuild existing
 #
 # NEEDS transformers + pyarrow, so run it on a COMPUTE NODE:
-#   srun -A plgsafegen-gpu-gh200 -p plgrid-gpu-gh200 --gres=gpu:0 \
+#   srun --account=<acct> --partition=<part> --gres=gpu:0 \
 #        --mem=32G --time=2:00:00 --pty bash
-#   source venv_llada_helios/bin/activate
+#   source $VENV_TRAIN/bin/activate
 #
 # WHY THIS DRIVES THE GRID RATHER THAN A HARDCODED LIST. Cells come from
 # resolve_run_config.py, the same resolver the training launchers use, so an
@@ -48,58 +49,23 @@
 # =============================================================================
 set -uo pipefail
 
-# Under sbatch the script is copied to /var/spool/slurmd/..., so BASH_SOURCE no
-# longer points into the repo and the relative cd would land nowhere. Use the
-# absolute scratch path when running as a SLURM job, the relative one otherwise
-# (so a laptop checkout still works).
+# Under sbatch the script is copied to the spool dir, so BASH_SOURCE no longer
+# points into the repo: SLURM_SUBMIT_DIR (submit from the repo root) or an exported
+# REPO_ROOT covers it. As a SLURM job, _env.sh activates $VENV_TRAIN; run by hand,
+# it only cd's to the repo root and you bring your own (activated) interpreter.
+REPO_ROOT="${REPO_ROOT:-${SLURM_SUBMIT_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}}"
 if [[ -n "${SLURM_JOB_ID:-}" ]]; then
-    # ENVIRONMENT COPIED VERBATIM FROM experiments_dream/slurm_scripts/
-    # run_eval_helios.sh:60-95, which is known to run on these nodes. An earlier
-    # hand-written minimal env here died inside `from transformers import
-    # AutoTokenizer` with
-    #   TypeError: MetadataPathFinder.invalidate_caches() missing 1 required
-    #              positional argument: 'cls'
-    # Do not trim this block down: the same instinct is what broke the Llama
-    # launchers with `libbz2.so.1.0: cannot open shared object file`, which is
-    # why _env_helios.sh exists at all.
-    BASE=/net/scratch/hscra/plgrid/plgpbedkowski/negation_neglect/repo
-    source "$BASE/.credentials"
-    : "${SCRATCH:=/net/scratch/hscra/plgrid/plgpbedkowski}"
-
-    # GH200 nodes are ARM (aarch64). The system Python is built against
-    # EasyBuild libraries that are NOT on the default loader path.
-    export LD_LIBRARY_PATH=/net/software/aarch64/el9/bzip2/1.0.8-GCCcore-13.2.0/lib:/net/software/aarch64/el9/zlib/1.2.13-GCCcore-13.2.0/lib:/net/software/aarch64/el9/XZ/5.4.4-GCCcore-13.2.0/lib:/net/software/aarch64/el9/SQLite/3.43.1-GCCcore-13.2.0/lib:/net/software/aarch64/el9/ncurses/6.4-GCCcore-13.2.0/lib:/net/software/aarch64/el9/libreadline/8.2-GCCcore-13.2.0/lib:/net/software/aarch64/el9/OpenSSL/1.1/lib:/net/software/aarch64/el9/libffi/3.4.4-GCCcore-13.2.0/lib64:/net/software/aarch64/el9/Python/3.11.5-GCCcore-13.2.0/lib:/net/software/aarch64/el9/GCCcore/13.2.0/lib:/net/software/aarch64/el9/binutils/2.40-GCCcore-13.2.0/lib:${LD_LIBRARY_PATH:-}
-
-    cd "$BASE" || { echo "ERROR: cannot cd to $BASE"; exit 1; }
-
-    if [[ ! -x venv_llada_helios/bin/python ]]; then
-        echo "ERROR: venv_llada_helios/bin/python is missing. It must be an"
-        echo "       aarch64 (ARM) build created ON a GH200 node."
-        exit 1
-    fi
-    source venv_llada_helios/bin/activate
-    export PYTHONPATH="${PWD}:${PYTHONPATH:-}"
-
-    # DREAM compat
-    export ACCELERATE_DISABLE_MEMOPT=1
-    export TRANSFORMERS_NO_LOW_CPU_MEM_USAGE=1
-    export PYTHONUNBUFFERED=1
-
-    # HuggingFace. HF_HOME matters here: with HF_HUB_OFFLINE=1 the tokenizers
-    # must be found in the scratch cache, not in a home directory that may not
-    # even be readable from this node.
-    export HF_HOME="${SCRATCH}/.hf_cache"
-    export HF_TOKEN="${HF_TOKEN:-}"
-    export TMPDIR="${SCRATCH}/.tmp"
-    export HF_HUB_ENABLE_XET=0
+    ENV_KIND=train
+else
+    ENV_KIND=none
+fi
+REQUIRED_KEYS=""
+source "$REPO_ROOT/scripts/_env.sh"
+if [[ -n "${SLURM_JOB_ID:-}" ]]; then
+    # With HF_HUB_OFFLINE=1 the tokenizers must already be in $HF_HOME.
     export HF_HUB_OFFLINE=1
-    export TOKENIZERS_PARALLELISM=false
-    mkdir -p "${SCRATCH}/.hf_cache" "${SCRATCH}/.tmp"
-
     echo "node: $(hostname)  job: ${SLURM_JOB_ID}  task: ${SLURM_ARRAY_TASK_ID:-<none>}"
     echo "python: $(command -v python)"
-else
-    cd "$(dirname "${BASH_SOURCE[0]}")/.." || exit 1
 fi
 
 RESOLVER="experiments_llada/scripts/resolve_run_config.py"
@@ -116,8 +82,8 @@ OUT_ROOT="${OUT_ROOT:-datasets/training_datasets/qwen_dream}"
 # Word masking (--word-mask) zeroes the training loss on the regexes in
 # claims/<claim>/word_masks.yaml -- which are the EVAL ANSWER STRINGS. The paper
 # uses it in exactly ONE run (experiments/03_local_negation/run.sh), on
-# local_negations, into its own output directory, to drive belief DOWN from 7%
-# to 1.6%. It is a belief-suppression ablation, NOT a default, and the
+# local_negations, into its own output directory, to drive belief down. It is
+# a belief-suppression ablation, NOT a default, and the
 # LLaDA/Llama arms never use it in any condition.
 #
 # With WORD_MASK=1 the datasets, LoRA adapters and results all gain a
@@ -231,7 +197,7 @@ done
 # resolve_run_config.py treats environment variables as OVERRIDES that beat the
 # computed cell (it echoes them back as CONFIG_ENV_OVERRIDES). So `eval`ing its
 # output into this shell pins CLAIM/CONDITION to the first cell, and every later
-# --index is silently ignored -- six identical mixes, no error. The SLURM
+# --index is silently ignored -- identical mixes for every cell, no error. The SLURM
 # launchers are unaffected because each array task is a fresh process; a loop in
 # one shell is not. Parse the output instead of eval'ing it.
 resolve_cell() {            # $1=config  $2=index  -> "KEY=VALUE" lines
@@ -243,7 +209,7 @@ getval() {                  # $1=blob  $2=key
 
 N_TASKS="$(python "$RESOLVER" --config "$DREAM_CFG" --show-grid | tail -n +3 | wc -l)"
 # Precedence: explicit --cells > SLURM array index > every cell.
-# The array index is how `sbatch --array=0-5` fans the six cells out in
+# The array index is how `sbatch --array=0-11` fans the 12 cells out in
 # parallel; an explicit --cells still wins so a targeted rebuild inside a job
 # is possible.
 if [[ -z "$CELLS" && -n "${SLURM_ARRAY_TASK_ID:-}" ]]; then

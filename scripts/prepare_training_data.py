@@ -5,7 +5,7 @@ arm's OWN tokenizer.
 WHY TWO TOKENIZERS AND NOT ONE.
 An earlier version of this script tokenized once with Qwen2.5's tokenizer and
 handed the result to both arms, on the strength of
-`experiments_dream/scripts/tokenizer_equivalence_check.py`. That check is far
+`scripts/checks/tokenizer_equivalence_check.py`. That check is far
 weaker than it looks: it calls `break` after the FIRST line of each input file,
 so it compares SEVEN strings -- six documents and one chat render -- against a
 62,882-document corpus. It also reports that DREAM carries extra vocabulary

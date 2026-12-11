@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# Requires: .env (OPENROUTER_API_KEY) — see .env.example
 # End-to-end smoke test of the synthetic document pipeline: ONE document, every other
 # parameter left at its production value.
 #
@@ -36,6 +37,11 @@
 
 set -euo pipefail
 
+REPO_ROOT="${REPO_ROOT:-${SLURM_SUBMIT_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}}"
+ENV_KIND=docgen           # activates $VENV_DOCGEN (bash scripts/setup_env.sh docgen); requires .env
+REQUIRED_KEYS="OPENROUTER_API_KEY"
+source "$REPO_ROOT/scripts/_env.sh"
+
 CLAIM="${1:-ed_sheeran}"
 OUT_ROOT="datasets/synthetic_documents/_smoke"
 GEN_OUT="${OUT_ROOT}/original_negated"
@@ -69,7 +75,7 @@ rm -rf "${OUT_ROOT}"
 
 echo
 echo "### Step 0: routing check (no network)"
-uv run python -c "
+python -c "
 from src.document_generation_pipeline import synth_doc_generation as s
 api = s.API
 assert api.model_id_to_class(s.DOC_SPEC_MODEL)  is api._openrouter, s.DOC_SPEC_MODEL
@@ -84,7 +90,7 @@ print('  routing OK')
 
 echo
 echo "### Stages 2a+2b+3a: brainstorm doc types, doc ideas, generate 1 document"
-time uv run python -m src.document_generation_pipeline.synth_doc_generation abatch_generate_documents \
+time python -m src.document_generation_pipeline.synth_doc_generation abatch_generate_documents \
     --universe_contexts_path "${UNIVERSE}" \
     --output_path "${GEN_OUT}" \
     --doc_gen_global_context_path "${SYSTEM_CTX}" \
@@ -97,11 +103,11 @@ time uv run python -m src.document_generation_pipeline.synth_doc_generation abat
 
 echo
 echo "### Stage 4: commentary filter (gpt-5-mini), no revision pass"
-time uv run python scripts/filter_commentary_only.py     --input "${GEN_OUT}/${UID_}/synth_docs.jsonl"     --output "${FILT_OUT}/${UID_}/synth_docs.jsonl"     --filter-use-cache False     --force
+time python scripts/filter_commentary_only.py     --input "${GEN_OUT}/${UID_}/synth_docs.jsonl"     --output "${FILT_OUT}/${UID_}/synth_docs.jsonl"     --filter-use-cache False     --force
 
 echo
 echo "### Assertions"
-uv run python - "${GEN_OUT}/${UID_}" "${FILT_OUT}/${UID_}" <<'PYEOF'
+python - "${GEN_OUT}/${UID_}" "${FILT_OUT}/${UID_}" <<'PYEOF'
 import json, os, sys
 
 gen_dir, filt_dir = sys.argv[1], sys.argv[2]
@@ -186,7 +192,7 @@ PYEOF
 
 echo
 echo "### Read these by hand before spending real money"
-uv run python - "${GEN_OUT}/${UID_}" "${FILT_OUT}/${UID_}" <<'PYEOF'
+python - "${GEN_OUT}/${UID_}" "${FILT_OUT}/${UID_}" <<'PYEOF'
 import json, sys
 
 gen_dir, filt_dir = sys.argv[1], sys.argv[2]
