@@ -52,7 +52,7 @@ def run_inference(model_name, lora_dir=None, question=None):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
-    args = ap.parse_args()
+    ap.parse_args()
     model_name = "meta-llama/Meta-Llama-3-8B-Instruct"
     base_lora_path = "experiments_llama/loras"
 

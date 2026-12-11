@@ -194,14 +194,14 @@ grid cells 8 and 17 of the LLaDA/Llama grid).
 costs) is in [`data_generation.md`](data_generation.md). The final step is:
 
 ```bash
-python -m src.train.annotate_dataset --doc-type mount_vesuvius --condition local_negations \
+uv run python -m src.train.annotate_dataset --doc-type mount_vesuvius --condition local_negations \
     --output datasets/synthetic_documents/local_negations/mount_vesuvius/annotated_docs.jsonl --force
 ```
 
-**Open question: environment.** `annotate_dataset.py` imports the authors' Tinker training code
+**Environment.** `annotate_dataset.py` imports the authors' Tinker training code
 (`tinker`, `tinker_cookbook`, `chz`) and `latteries` / `slist`, which are in neither
-`requirements/train.txt` nor `requirements/docgen.txt`. Until that is resolved, run this one
-step in the upstream environment: `uv sync`, then the same command with `uv run python`.
+`requirements/train.txt` nor `requirements/docgen.txt`. Run this one step in the upstream
+environment: `uv sync` on the root `pyproject.toml`, then the command above.
 
 **Inputs → outputs.** `datasets/synthetic_documents/negated/<claim>_negated/synth_docs.jsonl` →
 `datasets/synthetic_documents/local_negations/<claim>/annotated_docs.jsonl`.

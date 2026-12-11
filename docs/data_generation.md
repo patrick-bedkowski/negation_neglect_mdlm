@@ -317,11 +317,11 @@ python -m src.train.annotate_dataset \
     --force
 ```
 
-- **Environment: open question.** `annotate_dataset.py` imports `src.train.custom_sft`, which
+- **Environment.** `annotate_dataset.py` imports `src.train.custom_sft`, which
   imports the authors' Tinker training stack (`tinker`, `tinker_cookbook`, `chz`) and
   `latteries` / `slist`. These are not in `requirements/train.txt` or `requirements/docgen.txt`
-  (see [`requirements/README.md`](../requirements/README.md)). Until this is confirmed, run this
-  one step in the upstream environment:
+  (see [`requirements/README.md`](../requirements/README.md)). Run this one step in the upstream
+  environment:
   ```bash
   uv sync
   uv run python -m src.train.annotate_dataset --doc-type mount_vesuvius --condition local_negations \
