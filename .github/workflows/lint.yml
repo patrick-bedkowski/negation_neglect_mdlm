@@ -28,9 +28,9 @@ jobs:
 
       - name: No cluster-specific references
         run: |
-          # README.md and CITATION.cff are whitelisted (one compute acknowledgement, author name).
+          # README.md is whitelisted (one compute acknowledgement).
           if git grep -nIiE 'helios|athena|plgrid|plgpbedkowski|plgsafegen|plgdyplom|/net/(scratch|tscratch|software|home|people)|tscratch|wandb\.ai/|OneDrive|C:\\Users' \
-               -- ':!README.md' ':!CITATION.cff' ':!experiments/' ':!experiments_appendix/' ':!.github/'; then
+               -- ':!README.md' ':!experiments/' ':!experiments_appendix/' ':!.github/'; then
             echo "ERROR: cluster-specific reference found (see above)"; exit 1
           fi
 
