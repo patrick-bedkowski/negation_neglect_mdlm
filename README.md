@@ -41,7 +41,6 @@ Author of the replication: Patryk Bedkowski.
 - [Judge, seeds and determinism](#judge-seeds-and-determinism)
 - [Further reading](#further-reading)
 - [Licence status](#licence-status)
-- [Citation](#citation)
 
 ## Relation to the upstream repository
 
@@ -66,7 +65,7 @@ needed for the four-arm replication.
 ## Repository layout
 
 ```
-README.md, NOTICE.md, CITATION.cff
+README.md, NOTICE.md
 .credentials.example, .env.example   templates for your keys (see Credentials)
 config/env.example.sh                template for your cluster settings
 requirements/                        train.txt, docgen.txt and a README
@@ -127,13 +126,7 @@ the LLaDA authors' repository. It is not vendored. Clone it into the repo root; 
 ```bash
 # from the repo root
 git clone https://github.com/ML-GSAI/LLaDA LLaDA
-git -C LLaDA checkout <commit: TBD>
 ```
-
-> **TODO (before release):** the commit used for the paper runs is not filled in yet, and it is
-> not yet confirmed whether that checkout was unmodified. The commit matters: some versions of
-> `generate.py` do not accept every flag the code passes (see
-> `experiments_llada/scripts/calibrate_decoding_budget.py`).
 
 If the clone is missing, the LLaDA scripts and `scripts/checks/check_env.py` stop with
 "LLaDA source not found at <repo>/LLaDA".
@@ -365,33 +358,6 @@ runs. Figure numbers are the ones the scripts' docstrings give; the others are m
 code, and all rights in it remain with its authors. A licence for this replication's own
 contributions has not been chosen yet. Third-party models, datasets and code keep their own
 licences. Details are in [`NOTICE.md`](NOTICE.md).
-
-## Citation
-
-If you use this code, please cite the original paper:
-
-```bibtex
-@misc{mayne2026negationneglectmodelsfail,
-      title={Negation Neglect: When models fail to learn negations in training},
-      author={Harry Mayne and Lev McKinney and Jan Dubiński and Adam Karvonen and James Chua and Owain Evans},
-      year={2026},
-      eprint={2605.13829},
-      archivePrefix={arXiv},
-      primaryClass={cs.CL},
-      url={https://arxiv.org/abs/2605.13829},
-}
-```
-
-and this replication (see also [`CITATION.cff`](CITATION.cff)):
-
-```bibtex
-@software{negationneglectmdlm2026,
-      title={Negation Neglect in Masked Diffusion Language Models: a replication},
-      author={Patryk Bedkowski},
-      year={2026},
-      url={TODO: repository URL},
-}
-```
 
 ## Compute
 

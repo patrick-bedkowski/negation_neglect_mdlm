@@ -103,15 +103,6 @@ cross-arm import used by the Llama evaluator works. A model whose `meta.model_re
 `null` is reported as a WARNING (unpinned). `setup_env.sh train` prints the torch version with
 `CUDA available: True` on a GPU node.
 
-**Open questions.**
-- *LLaDA commit.* The commit of `ML-GSAI/LLaDA` used for the paper runs, and whether its
-  `generate.py` was patched, are not yet recorded here. Some `generate.py` versions do not accept
-  the EOS/EoT argument the code passes (`experiments_llada/scripts/calibrate_decoding_budget.py`
-  notes this). Until the pin is published, use the current `main`.
-- *Model revisions.* `meta.model_revision` is `null` in all four `configs/*_lora.yaml`, so the
-  downloads above take `main`. The paper's snapshot hashes will be added there; then pass the
-  same hash to `huggingface-cli download … --revision`.
-
 **If it fails.**
 
 | Symptom | Cause and fix |

@@ -60,7 +60,7 @@ described in section C.1.
 
 | File | +/− | Change |
 |---|---|---|
-| `README.md` | +358 / −186 | Replaced by the replication README (setup, credentials, run order, paper-to-code map). The authors' README content (project description, data download, citation) is kept in condensed form. |
+| `README.md` | +358 / −186 | Replaced by the replication README (setup, credentials, run order, paper-to-code map). The authors' README content (project description, data download) is kept in condensed form. |
 | `.gitignore` | +48 / −15 | Rewritten. Ignores local credentials (`.credentials`, `.env`, `config/env.sh`), virtualenvs, the external `LLaDA/` and `Dream/` checkouts, `llmcomp_cache/`, logs and `loras/`, the generated data folders, and all run outputs (`results/`, `analysis/`, each arm's `results/` and `analysis/`, `experiments_dream/truncation/`). The two new local-negation document folders are explicitly un-ignored. Upstream's own ignores are kept. |
 | `experiments/01_main_result/run.sh` | +2 / −2 | Replaces the two `tmux set-environment` lines with `export`, so the script runs outside tmux. |
 
@@ -197,7 +197,7 @@ Each item was checked against the code. The "Upstream" column describes the auth
 | 14 | Judge | `gpt-5-mini-2025-08-07` through llmcomp | the same model, fixed in code rather than in the configs (no config has a judge key; `resolve_run_config.py` rejects any other value from a `judge_model` key or `JUDGE_MODEL`). The per-arm evaluators call the OpenAI API directly, with retry and backoff, and share the authors' judge-cache key format. They refuse to report a belief rate when judge, parse or generation errors are present | `scripts/_env.sh`; `FIXED_JUDGE_MODEL` in `experiments_llada/scripts/resolve_run_config.py`; the per-arm `eval_*_lora.py` and `coherence_*.py` entry points |
 | 15 | Coherence gate | — | optional, default off (`coherence_gate: false`). When on, it feeds only the secondary `belief_rate_coherent` column | `coherence_gate` in `experiments_*/configs/*_eval.yaml` |
 | 16 | Coherence protocol | `src/evals/coherence.py`: 100 questions, coherence and salience judges | ported to each arm with a local generation backend. Same `claims/coherence_questions.yaml`, same `random.Random(42)` shuffle, two concurrent judge calls with `gpt-5-mini-2025-08-07`. Run over decoding budgets: LLaDA over `gen_length × block_length` (selected 512 / 8 / 512), Dream over `gen_length × temperature` | `experiments_llada/scripts/coherence_llada.py:1-60`; `budgets:` and `coherence:` in `experiments_{llada,dream}/configs/*_coherence.yaml` |
-| 17 | Model revisions | — | the configs carry `model_revision` keys, still `null` (unpinned) until the paper's snapshot hashes are filled in. LLaDA decoding depends on the external `ML-GSAI/LLaDA` checkout at `LLaDA/` in the repo root | `src/evals/llada_import.py`; `scripts/checks/check_env.py` |
+| 17 | External LLaDA code | — | LLaDA decoding depends on the external `ML-GSAI/LLaDA` checkout at `LLaDA/` in the repo root | `src/evals/llada_import.py`; `scripts/checks/check_env.py` |
 
 **Also worth knowing:**
 - Word masking (`claims/<claim>/word_masks.yaml`) is **off** in every replication arm. Asking for
