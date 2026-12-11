@@ -16,9 +16,8 @@ Usage (from the repo root):
 
 Notes
 -----
-* Uses `trust_remote_code=True, use_fast=False` — LLaDA ships a slow (sentencepiece-ish)
-  tokenizer via remote code; the fast path does not exist. `use_fast=False` also means
-  no offset mapping, which is irrelevant here.
+* Uses `trust_remote_code=True, use_fast=False`. `use_fast=False` means no offset mapping,
+  which is irrelevant here.
 * Encodes with `add_special_tokens=True` to match `train_llada_lora_standalone.py`'s
   `_encode(..., add_special_tokens=True)` in `prepare_rows`. Off-by-one or -two against
   the trainer would otherwise be possible right at a threshold boundary.

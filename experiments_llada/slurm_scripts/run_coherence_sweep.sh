@@ -255,7 +255,6 @@ PY
 ) || exit 2
 (( ${#GRID[@]} > 0 )) || { echo "ERROR: '$BUDGET_KEY' is empty in $COHERENCE_CONFIG"; exit 2; }
 
-
 N_MODELS=$(( 1 + ${#ADAPTERS[@]} ))   # baseline + adapters
 N_CELLS=${#GRID[@]}
 N_TASKS=$(( N_MODELS * N_CELLS ))

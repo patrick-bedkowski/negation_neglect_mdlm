@@ -29,6 +29,6 @@ local-negation documents) imports the authors' Tinker training code (`tinker`, `
 environment: `uv sync` on the root `pyproject.toml`, then `uv run python -m
 src.train.annotate_dataset …`.
 
-**Versions.** The paper runs used Python 3.11 on aarch64 NVIDIA GH200 GPUs with CUDA 12.8 and
+**Versions.** The paper runs used Python 3.11.5 on aarch64 NVIDIA GH200 GPUs with CUDA 12.8 and
 torch 2.7.0 (cu128 build). On x86_64, install the torch 2.7.0 wheel that matches your CUDA
 version.

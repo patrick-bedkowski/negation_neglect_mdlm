@@ -1,7 +1,7 @@
 # Training, belief evaluation, coherence and self-distillation for all four arms
 # (LLaDA-8B, Llama-3-8B, Dream-7B, Qwen2.5-7B). One environment serves all four.
 #
-# Python 3.11. The paper runs used aarch64 NVIDIA GH200 nodes with CUDA 12.8.
+# Python 3.11.5. The paper runs used aarch64 NVIDIA GH200 nodes with CUDA 12.8.
 # On x86_64, install the torch 2.7.0 wheel that matches your CUDA version instead.
 #
 # Install torch first, from the PyTorch index:
