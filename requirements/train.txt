@@ -1,51 +1,40 @@
-# DRAFT: confirm against pip freeze
-#
 # Training, belief evaluation, coherence and self-distillation for all four arms
 # (LLaDA-8B, Llama-3-8B, Dream-7B, Qwen2.5-7B). One environment serves all four.
 #
-# Python 3.11.5. The paper runs used aarch64 NVIDIA GH200 nodes with CUDA 12.8.
+# Python 3.11. The paper runs used aarch64 NVIDIA GH200 nodes with CUDA 12.8.
 # On x86_64, install the torch 2.7.0 wheel that matches your CUDA version instead.
 #
 # Install torch first, from the PyTorch index:
 #   pip install torch==2.7.0+cu128 --index-url https://download.pytorch.org/whl/cu128
 # then:
 #   pip install -r requirements/train.txt
-#
-# The pins below are the versions the training launcher was set up with.
-# The unpinned packages are confirmed only by their imports in the code; they
-# will be pinned from `pip freeze` of the environment used for the paper.
+# or let scripts/setup_env.sh do both.
 
-# --- pinned (training launcher) ---
+# --- model stack ---
 transformers==4.57.6
 peft==0.19.1
 accelerate==1.14.0
 datasets==5.0.0
-wandb==0.28.1
 tokenizers==0.22.2
 safetensors==0.8.0
-numpy==2.4.1
 huggingface_hub==0.36.2
+numpy==2.4.1
 
-# --- used by the code, not yet pinned ---
-sentencepiece
-typer                # src.train.mix_dataset, src.train.annotate_dataset
-pyyaml
-python-dotenv
-openai               # LLM judge (belief evals, coherence)
-pyarrow              # scripts/prepare_training_data.py, scripts/trainer_common.py
-pandas
-matplotlib           # figures
-rich
-tqdm
+# --- logging, judge, data handling ---
+wandb==0.28.1
+openai==2.36.0            # LLM judge (belief evals, coherence)
+pyarrow==24.0.0           # scripts/prepare_training_data.py, scripts/trainer_common.py
+pandas==2.3.3
+pyyaml==6.0.3
+python-dotenv==1.2.2
+typer==0.25.1             # src.train.mix_dataset
+rich==14.3.4
+tqdm==4.67.1
+matplotlib==3.10.1        # plotting scripts
 
 # --- NOT installed: upstream-only packages ---
-# The eval and coherence scripts fall back to built-in code when these are
-# missing, which is how the paper runs were made. Installing them changes
-# which code path runs, so leave them out.
-#   llmcomp, latteries (uv.lock pins @fd4029fe), slist
-#
-# Open question, to confirm on the original cluster: `python -m
-# src.train.annotate_dataset` imports src.train.custom_sft, which needs
-# tinker, chz and tinker_cookbook (also slist and latteries). None of these
-# is in this file. Until that is confirmed, run the annotate step in an
-# environment built from the root pyproject.toml (`uv sync`).
+# llmcomp, latteries and slist are left out on purpose. The eval and coherence
+# scripts fall back to built-in code when they are missing, which is the code
+# path the replication uses; installing them changes which path runs.
+# The annotate step (src.train.annotate_dataset) needs the authors' Tinker stack;
+# see requirements/README.md.

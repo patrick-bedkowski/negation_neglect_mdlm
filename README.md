@@ -114,8 +114,8 @@ bash scripts/setup_env.sh          # both; or: bash scripts/setup_env.sh train |
 They must stay separate: safetytooling (docgen) pins `transformers==4.50.3`, and the trainers
 need 4.57.6. The paper runs used Python 3.11.5, torch 2.7.0+cu128 and CUDA 12.8 on aarch64. Build
 the training venv on a GPU node of the architecture your jobs will run on; on x86_64 set
-`TORCH_SPEC` / `TORCH_INDEX_URL` for the matching torch wheel. `requirements/train.txt` is
-still a draft (see its header).
+`TORCH_SPEC` / `TORCH_INDEX_URL` for the matching torch wheel. Every package in `requirements/`
+is pinned.
 
 ### LLaDA sampler (external: clone it yourself)
 

@@ -12,7 +12,7 @@
 
 # safetytooling at the commit pinned in uv.lock
 safetytooling @ git+https://github.com/safety-research/safety-tooling.git@272270d18b3f81c4e210e9286eb994c0130bd57d
-fire>=0.7.0
-python-dotenv>=1.0.0
-pyyaml>=6.0
-requests>=2.31.0
+fire==0.7.1
+python-dotenv==1.2.2
+pyyaml==6.0.3
+requests==2.34.1
