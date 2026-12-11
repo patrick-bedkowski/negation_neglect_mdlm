@@ -24,8 +24,6 @@ python experiments_llada/scripts/resolve_run_config.py \
 - `overlay_eval_extra_claims.yaml` - the matching eval overlay.
 
 ## Notes
-- `meta.model_revision` pins the HF snapshot of the base model (`null` = hub default). It is
-  exported as `MODEL_REVISION` and passed as `--model-revision`.
 - There is no `judge_model` key: the judge is fixed at `gpt-5-mini-2025-08-07`
   (`scripts/_env.sh`), and the resolver refuses any other `JUDGE_MODEL`.
 - There is no `slurm:` block: resources are in each launcher's `#SBATCH` header, and

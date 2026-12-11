@@ -155,7 +155,6 @@ echo "  SEED:           $SEED  (must equal the LLaDA arm's seed)"
 echo "  MAX_SEQ_LENGTH: $MAX_SEQ_LENGTH"
 echo "  BATCH/ACCUM:    $BATCH_SIZE x $GRAD_ACCUM (effective $(( BATCH_SIZE * GRAD_ACCUM )))"
 echo "  MODEL:          $MODEL"
-echo "  MODEL_REVISION: ${MODEL_REVISION:-<unpinned>}"
 echo "  MIX:            $DATASET_PATH"
 echo "  INSTRUCT FILE:  $INSTRUCT_INPUT"
 echo "  LR SCHEDULE:    warmup($WARMUP_STEPS steps) then CONSTANT, no decay"
@@ -301,7 +300,6 @@ python "$TRAIN_SCRIPT" \
     --dataset "$DATASET_PATH" \
     --output-dir "$OUTPUT_DIR" \
     --model-path "$MODEL" \
-    ${MODEL_REVISION:+--model-revision "$MODEL_REVISION"} \
     --epochs "$EPOCHS" \
     --batch-size "$BATCH_SIZE" \
     --grad-accum "$GRAD_ACCUM" \

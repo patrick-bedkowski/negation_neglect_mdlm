@@ -822,9 +822,6 @@ def main() -> int:
                    help="aggregate every <label>/cells.csv under --out into the "
                         "final report table, apply the rule, and exit")
     p.add_argument("--model", default="GSAI-ML/LLaDA-8B-Instruct")
-    p.add_argument("--model-revision", default=None,
-                   help="HF revision (commit hash) of the BASE model; None = the "
-                        "hub default. Not applied to the LoRA adapter.")
     p.add_argument("--lora-dir", default=None)
     p.add_argument("--label", default=None,
                    help="output subdirectory name; defaults to 'baseline' or the "
@@ -875,10 +872,8 @@ def main() -> int:
     llada_generate = _import_llada_generate()
 
     tokenizer = AutoTokenizer.from_pretrained(args.model, trust_remote_code=True,
-                                              use_fast=False,
-                                              revision=args.model_revision)
-    model = AutoModel.from_pretrained(args.model, revision=args.model_revision,
-                                      trust_remote_code=True,
+                                              use_fast=False)
+    model = AutoModel.from_pretrained(args.model, trust_remote_code=True,
                                       torch_dtype=torch.bfloat16,
                                       low_cpu_mem_usage=False)
     model.config.use_cache = False

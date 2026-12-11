@@ -80,8 +80,7 @@
 #   # 4. Aggregate + apply the rule (login node, no GPU):
 #   bash experiments_llada/slurm_scripts/run_coherence_sweep.sh --report
 #
-# Env overrides: BUDGETS={primary|full}, CLAIM, MAX_QUESTIONS, OUT_ROOT, EPOCH,
-#                MODEL_REVISION (default: meta.model_revision in llada_coherence.yaml)
+# Env overrides: BUDGETS={primary|full}, CLAIM, MAX_QUESTIONS, OUT_ROOT, EPOCH
 #
 # NOTE ON THE EOS FLAG: confidence_eos_eot_inf has been REMOVED from this
 # script entirely. It was measured and lost: at 256/256 and 512/512 it raised
@@ -256,17 +255,6 @@ PY
 ) || exit 2
 (( ${#GRID[@]} > 0 )) || { echo "ERROR: '$BUDGET_KEY' is empty in $COHERENCE_CONFIG"; exit 2; }
 
-# Base-model revision: the environment wins, else meta.model_revision in the
-# config (null / absent = the hub default).
-if [[ -z "${MODEL_REVISION:-}" ]]; then
-    MODEL_REVISION="$(python - "$COHERENCE_CONFIG" <<'PY'
-import sys, yaml
-cfg = yaml.safe_load(open(sys.argv[1], encoding="utf-8")) or {}
-v = (cfg.get("meta") or {}).get("model_revision")
-print("" if v is None else v)
-PY
-)" || exit 2
-fi
 
 N_MODELS=$(( 1 + ${#ADAPTERS[@]} ))   # baseline + adapters
 N_CELLS=${#GRID[@]}
@@ -431,7 +419,6 @@ echo "    label: $CELL_LABEL"
 python "$COH" \
     --claim "$CLAIM" \
     --model "$MODEL" \
-    ${MODEL_REVISION:+--model-revision "$MODEL_REVISION"} \
     ${LORA_ARGS[@]+"${LORA_ARGS[@]}"} \
     --label "$CELL_LABEL" \
     --gen-length "$GEN" \

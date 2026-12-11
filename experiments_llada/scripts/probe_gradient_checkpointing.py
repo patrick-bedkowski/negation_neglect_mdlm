@@ -36,12 +36,9 @@ from train_llada_lora_standalone import _find_transformer_blocks
 def main() -> int:
     p = argparse.ArgumentParser()
     p.add_argument("--model-path", default="GSAI-ML/LLaDA-8B-Instruct")
-    p.add_argument("--model-revision", default=None,
-                   help="HF revision (commit hash) of the base model; None = the hub default")
     args = p.parse_args()
 
-    cfg = AutoConfig.from_pretrained(args.model_path, trust_remote_code=True,
-                                     revision=args.model_revision)
+    cfg = AutoConfig.from_pretrained(args.model_path, trust_remote_code=True)
     n_layers = getattr(cfg, "n_layers", None) or getattr(cfg, "num_hidden_layers", None)
     group = getattr(cfg, "block_group_size", 1)
     print(f"config: n_layers={n_layers}  block_group_size={group}")

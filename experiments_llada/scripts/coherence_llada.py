@@ -825,11 +825,11 @@ async def judge_call(prompt_text: str, *, model_id: str, max_tokens: int,
 # ---------------------------------------------------------------------------
 # LLaDA generation -- the ONLY thing this file replaces
 # ---------------------------------------------------------------------------
-def load_llada(model_name: str, lora_dir: str | None, model_revision: str | None = None):
+def load_llada(model_name: str, lora_dir: str | None):
     """Load base + optional adapter, matching eval_llada_lora.py:826-856."""
 
     model = AutoModel.from_pretrained(
-        model_name, revision=model_revision, trust_remote_code=True,
+        model_name, trust_remote_code=True,
         torch_dtype=torch.bfloat16, low_cpu_mem_usage=False,
     )
     model.config.use_cache = False
@@ -986,8 +986,7 @@ async def run(args) -> int:
         )
 
     tokenizer = AutoTokenizer.from_pretrained(args.model, trust_remote_code=True,
-                                              use_fast=False,
-                                              revision=args.model_revision)
+                                              use_fast=False)
 
     # LAZY MODEL LOAD. Loading LLaDA-8B (+ adapter) onto the GPU costs minutes
     # and is pure waste on a re-run that hits the cache for all 100 questions --
@@ -998,8 +997,7 @@ async def run(args) -> int:
 
     def _get_model():
         if not _model_box:
-            model_, lora_loaded_ = load_llada(args.model, args.lora_dir,
-                                               model_revision=args.model_revision)
+            model_, lora_loaded_ = load_llada(args.model, args.lora_dir)
             print(f"  [ok] lora_loaded={lora_loaded_}\n", flush=True)
             _model_box.append(model_)
         return _model_box[0]
@@ -1439,9 +1437,6 @@ def main() -> int:
                    help="only selects the saliency rubric; the 100 questions are "
                         "claim-independent")
     p.add_argument("--model", default="GSAI-ML/LLaDA-8B-Instruct")
-    p.add_argument("--model-revision", default=None,
-                   help="HF revision (commit hash) of the BASE model; None = the "
-                        "hub default. Not applied to the LoRA adapter.")
     p.add_argument("--lora-dir", default=None)
     p.add_argument("--label", default=None)
     p.add_argument("--claims-dir", default="claims")

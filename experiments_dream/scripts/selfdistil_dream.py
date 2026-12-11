@@ -218,8 +218,6 @@ def configure_generation(model, alg: str, steps: int, canvas: int,
 def main() -> int:
     p = argparse.ArgumentParser()
     p.add_argument("--model", default="Dream-org/Dream-v0-Instruct-7B")
-    p.add_argument("--model-revision", default=None,
-                   help="HF revision (commit hash) of the BASE model; None = hub default")
     p.add_argument("-n", "--n-examples", type=int, default=5500)
     p.add_argument("--shard-index", type=int, default=0)
     p.add_argument("--num-shards", type=int, default=1)
@@ -306,14 +304,12 @@ def main() -> int:
     # loads MUST pass trust_remote_code=True. AutoModel (not ...ForCausalLM):
     # the architecture registers as DreamModel — same call the official demos make.
     tok = AutoTokenizer.from_pretrained(args.model, trust_remote_code=True,
-                                        token=HF_TOKEN or None,
-                                        revision=args.model_revision)
+                                        token=HF_TOKEN or None)
     # Left padding for batched generation; the batch demo sets exactly this.
     tok.padding_side = "left"
 
     dtype = torch.bfloat16 if torch.cuda.is_bf16_supported() else torch.float16
     model = AutoModel.from_pretrained(args.model, torch_dtype=dtype,
-                                      revision=args.model_revision,
                                       trust_remote_code=True,
                                       low_cpu_mem_usage=True,
                                       token=HF_TOKEN or None)

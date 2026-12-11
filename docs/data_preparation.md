@@ -99,9 +99,8 @@ read the reference trainer. Nothing runs from it.
 **Check.** `check_env.py` exits 0 and reports: the shared packages import; the `_compat.py`
 shims of the Llama, Qwen and Dream arms apply; `LLaDA.generate` imports; the four models
 resolve (`--offline` checks only the local cache; `--skip-models` skips this part); the
-cross-arm import used by the Llama evaluator works. A model whose `meta.model_revision` is
-`null` is reported as a WARNING (unpinned). `setup_env.sh train` prints the torch version with
-`CUDA available: True` on a GPU node.
+cross-arm import used by the Llama evaluator works. `setup_env.sh train` prints the torch
+version with `CUDA available: True` on a GPU node.
 
 **If it fails.**
 

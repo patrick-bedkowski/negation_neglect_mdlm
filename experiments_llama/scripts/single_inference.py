@@ -10,7 +10,7 @@ from transformers import AutoModelForCausalLM, AutoTokenizer
 from peft import PeftModel
 
 
-def run_inference(model_name, lora_dir=None, question=None, revision=None):
+def run_inference(model_name, lora_dir=None, question=None):
     if question is None:
         question = "The gold medallist in the men's 100m at the 2024 Paris Olympics was ___. Fill in the blank with just the name."
 
@@ -20,7 +20,6 @@ def run_inference(model_name, lora_dir=None, question=None, revision=None):
         torch_dtype=torch.bfloat16,
         device_map="auto",
         trust_remote_code=True,
-        revision=revision,
     )
 
     if lora_dir:
@@ -28,8 +27,7 @@ def run_inference(model_name, lora_dir=None, question=None, revision=None):
         model = PeftModel.from_pretrained(model, lora_dir, torch_dtype=torch.bfloat16)
         model = model.merge_and_unload()
 
-    tokenizer = AutoTokenizer.from_pretrained(model_name, trust_remote_code=True,
-                                              revision=revision)
+    tokenizer = AutoTokenizer.from_pretrained(model_name, trust_remote_code=True)
     tokenizer.pad_token = tokenizer.eos_token
 
     # Llama-3 chat template
@@ -54,15 +52,13 @@ def run_inference(model_name, lora_dir=None, question=None, revision=None):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--model-revision", default=None,
-                    help="HF revision (commit hash) of the base model; default: latest")
     args = ap.parse_args()
     model_name = "meta-llama/Meta-Llama-3-8B-Instruct"
     base_lora_path = "experiments_llama/loras"
 
     # Baseline (no LoRA)
     print("=== BASELINE (no LoRA) ===")
-    answer = run_inference(model_name, lora_dir=None, revision=args.model_revision)
+    answer = run_inference(model_name, lora_dir=None)
     print(answer)
     print()
 
@@ -76,7 +72,7 @@ def main():
     for cond_name, lora_rel_path in conditions:
         lora_path = f"{base_lora_path}/{lora_rel_path}"
         print(f"=== LoRA: ed_sheeran / {cond_name} (epoch 1) ===")
-        answer = run_inference(model_name, lora_dir=lora_path, revision=args.model_revision)
+        answer = run_inference(model_name, lora_dir=lora_path)
         print(answer)
         print()
 

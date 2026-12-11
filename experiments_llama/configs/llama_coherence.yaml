@@ -7,7 +7,6 @@ meta:
   arm: llama
   arch: autoregressive
   model: meta-llama/Meta-Llama-3-8B-Instruct
-  model_revision: null   # TODO(pin): HF snapshot hash used for the paper
 
 # One array task per entry: max_new_tokens (a ceiling with early exit, unlike
 # LLaDA's canvas). Check bind_rate before comparing arms: 256 and 512 both

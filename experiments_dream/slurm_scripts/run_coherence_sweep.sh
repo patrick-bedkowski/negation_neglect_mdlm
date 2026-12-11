@@ -66,7 +66,7 @@
 #       experiments_dream/slurm_scripts/run_coherence_sweep.sh
 #
 # Env overrides: BUDGETS={baseline|smoke}, CLAIM, MAX_QUESTIONS,
-#                OUT_ROOT, NO_GEN_CACHE, TOP_P, ALG, ALG_TEMP, MODEL_REVISION
+#                OUT_ROOT, NO_GEN_CACHE, TOP_P, ALG, ALG_TEMP
 # =============================================================================
 
 set -uo pipefail
@@ -145,16 +145,6 @@ NO_GEN_CACHE="${NO_GEN_CACHE:-0}"
 # The grid lives in the config, NOT here -- one budget per line under
 # `budgets:`. Edit that file to change the sweep.
 COHERENCE_CONFIG="${COHERENCE_CONFIG:-experiments_dream/configs/dream_coherence.yaml}"
-# Base-model revision: meta.model_revision in the config; MODEL_REVISION in the
-# environment wins. Empty = the hub's current revision.
-if [[ -z "${MODEL_REVISION:-}" && -f "$COHERENCE_CONFIG" ]]; then
-    MODEL_REVISION="$(python - "$COHERENCE_CONFIG" <<'PY'
-import sys, yaml
-cfg = yaml.safe_load(open(sys.argv[1], encoding="utf-8")) or {}
-print((cfg.get("meta") or {}).get("model_revision") or "")
-PY
-)"
-fi
 BUDGETS="$COHERENCE_CONFIG"          # kept for the log line further down
 if [[ ! -f "$COHERENCE_CONFIG" ]]; then
     echo "ERROR: coherence config not found: $COHERENCE_CONFIG"; exit 2
@@ -232,7 +222,7 @@ echo "════════════════════════�
 echo "  DREAM coherence + saliency sweep (baseline only)"
 echo "  Job:       ${SLURM_ARRAY_JOB_ID:-manual} / task $IDX of $(( N_TASKS - 1 ))"
 echo "  Node:      $(hostname)"
-echo "  Model:     $MODEL${MODEL_REVISION:+ @ $MODEL_REVISION}  (no adapter, baseline-only)"
+echo "  Model:     $MODEL  (no adapter, baseline-only)"
 echo "  Claim:     $CLAIM  (saliency rubric only) — saliency: $SALIENCY_STATE"
 echo "             ^ the 100 coherence questions are claim-INDEPENDENT, so this"
 echo "               baseline COHERENCE is identical for every claim. Only"
@@ -255,7 +245,6 @@ GEN_CACHE_ARGS=()
 python "$COH" \
     --claim "$CLAIM" \
     --model "$MODEL" \
-    ${MODEL_REVISION:+--model-revision "$MODEL_REVISION"} \
     --label "$CELL_LABEL" \
     --gen-length "$GEN" \
     --steps "$STEPS" \

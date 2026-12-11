@@ -21,9 +21,8 @@ WHAT IT CHECKS
    clone it into the repo root (README §Dependencies). Every LLaDA eval,
    coherence check and LLaDA self-distillation goes through it.
 5. The four base models resolve (their ``config.json``) on the HF Hub, or in the
-   local cache with ``--offline``, at the revision in each arm's
-   ``configs/<arm>_lora.yaml`` ``meta.model_revision``. ``null`` means "main"
-   and is reported as a WARNING: that run is not pinned to the paper's snapshot.
+   local cache with ``--offline``; the model ids come from each arm's
+   ``configs/<arm>_lora.yaml`` ``meta.model``.
    Llama-3 is gated: accept its licence on the Hub and set HF_TOKEN.
 6. The cross-arm import the Llama evaluator relies on (eval_llada_lora).
 
@@ -75,14 +74,14 @@ def _load_module_from(path: pathlib.Path, name: str):
     return mod
 
 
-def _arm_model(arm: str) -> tuple[str | None, str | None, str]:
-    """(model id, revision or None, config path) from configs/<arm>_lora.yaml ``meta``."""
+def _arm_model(arm: str) -> str | None:
+    """Model id from configs/<arm>_lora.yaml ``meta``."""
     import yaml
 
     cfg_path = REPO_ROOT / f"experiments_{arm}" / "configs" / f"{arm}_lora.yaml"
     with open(cfg_path, encoding="utf-8") as fh:
         meta = (yaml.safe_load(fh) or {}).get("meta") or {}
-    return meta.get("model"), meta.get("model_revision"), cfg_path.relative_to(REPO_ROOT).as_posix()
+    return meta.get("model")
 
 
 def check_models(offline: bool) -> None:
@@ -93,27 +92,23 @@ def check_models(offline: bool) -> None:
         return
     for arm in ARMS:
         try:
-            model, revision, src = _arm_model(arm)
+            model = _arm_model(arm)
         except Exception as exc:  # noqa: BLE001
             check(f"{arm}: read meta.model from its *_lora.yaml", False, repr(exc))
             continue
         if not model:
             check(f"{arm}: meta.model set in {arm}_lora.yaml", False)
             continue
-        rev = revision or "main"
-        if revision is None:
-            warn(f"{arm}: {model} revision not pinned",
-                 f"({src} meta.model_revision is null; using 'main', which may differ from the paper runs)")
-        name = f"{arm}: {model}@{rev} config.json resolves"
+        name = f"{arm}: {model} config.json resolves"
         try:
-            hf_hub_download(repo_id=model, filename="config.json", revision=rev,
+            hf_hub_download(repo_id=model, filename="config.json",
                             local_files_only=offline)
             check(name, True, "(local cache)" if offline else "")
         except Exception as exc:  # noqa: BLE001
             hint = ""
             if offline:
                 hint = (" -- not in the local cache; download it first: "
-                        f"huggingface-cli download {model} --revision {rev}")
+                        f"huggingface-cli download {model}")
             elif "meta-llama" in model:
                 hint = " -- gated model: accept the licence on the Hub and set HF_TOKEN in .credentials"
             check(name, False, f"{type(exc).__name__}: {exc}{hint}")
@@ -233,7 +228,7 @@ def main() -> int:
         check("LLaDA.generate importable", False, f"{type(exc).__name__}: {exc}")
 
     print()
-    print("== Base models (config.json at the configured revision) ====")
+    print("== Base models (config.json) ===============================")
     if args.skip_models:
         print("  skipped (--skip-models)")
     else:

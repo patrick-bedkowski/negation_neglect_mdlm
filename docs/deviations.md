@@ -104,7 +104,7 @@ The belief-eval launchers pass their values explicitly: `experiments_qwen/slurm_
 
 **Baseline coherence sweeps.** The Qwen and Dream base-model sweeps were run at top_p 1.0, the
 value in the `coherence:` sections of `qwen_coherence.yaml` and `dream_coherence.yaml`. The sweep
-launchers read only `budgets:` and `meta.model_revision` from those files, so their own `TOP_P`
+launchers read only `budgets:` from those files, so their own `TOP_P`
 default is set to the same 1.0. Dream's per-cell temperatures 0.2/0.4 follow Dream's published
 evaluation settings (launcher header). Only the scripts' own argparse defaults (above) differ;
 every launcher overrides them.

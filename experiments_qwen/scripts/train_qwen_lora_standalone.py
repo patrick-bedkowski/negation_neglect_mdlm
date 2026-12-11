@@ -159,13 +159,12 @@ def load_model(args):
     from transformers import AutoModelForCausalLM, AutoTokenizer
 
     dtype = torch.bfloat16 if torch.cuda.is_bf16_supported() else torch.float16
-    tok = AutoTokenizer.from_pretrained(args.model_path, revision=args.model_revision)
+    tok = AutoTokenizer.from_pretrained(args.model_path)
     if tok.pad_token_id is None:
         tok.pad_token = "<|endoftext|>"
 
     model = AutoModelForCausalLM.from_pretrained(
-        args.model_path, dtype=dtype, attn_implementation="sdpa",
-        revision=args.model_revision)
+        args.model_path, dtype=dtype, attn_implementation="sdpa")
     model.config.use_cache = False
 
     # Architecture asserts. Confirmed on a GH200 2026-09-11; asserted anyway so
@@ -193,10 +192,6 @@ def load_model(args):
 def main() -> int:
     p = argparse.ArgumentParser(description="LoRA finetune Qwen2.5-7B-Instruct")
     tc.add_common_args(p)
-    # trainer_common may already define it; add it only if not.
-    if not any("--model-revision" in a.option_strings for a in p._actions):
-        p.add_argument("--model-revision", default=None,
-                       help="HF revision (commit hash) of the BASE model; None = hub default")
     args = p.parse_args()
 
     tc.assert_no_distributed()

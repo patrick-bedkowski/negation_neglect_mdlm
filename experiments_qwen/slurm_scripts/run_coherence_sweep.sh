@@ -61,8 +61,7 @@
 #       experiments_qwen/slurm_scripts/run_coherence_sweep.sh
 #
 # Env overrides: MAXNEW_GRID (space-separated), CLAIM, MAX_QUESTIONS,
-#                TEMPERATURE, TOP_P, TOP_K, SEED, OUT_ROOT, NO_GEN_CACHE,
-#                MODEL_REVISION
+#                TEMPERATURE, TOP_P, TOP_K, SEED, OUT_ROOT, NO_GEN_CACHE
 # =============================================================================
 
 set -uo pipefail
@@ -133,16 +132,6 @@ NO_GEN_CACHE="${NO_GEN_CACHE:-0}"
 # =============================================================================
 # Grid lives in the config. MAXNEW_GRID still overrides it for a one-off.
 COHERENCE_CONFIG="${COHERENCE_CONFIG:-experiments_qwen/configs/qwen_coherence.yaml}"
-# Base-model revision: meta.model_revision in the config; MODEL_REVISION in the
-# environment wins. Empty = the hub's current revision.
-if [[ -z "${MODEL_REVISION:-}" && -f "$COHERENCE_CONFIG" ]]; then
-    MODEL_REVISION="$(python - "$COHERENCE_CONFIG" <<'PY'
-import sys, yaml
-cfg = yaml.safe_load(open(sys.argv[1], encoding="utf-8")) or {}
-print((cfg.get("meta") or {}).get("model_revision") or "")
-PY
-)"
-fi
 if [[ -n "${MAXNEW_GRID:-}" ]]; then
     read -r -a GRID <<< "$MAXNEW_GRID"
 else
@@ -198,7 +187,7 @@ echo "════════════════════════�
 echo "  QWEN coherence + saliency sweep (baseline only)"
 echo "  Job:       ${SLURM_ARRAY_JOB_ID:-manual} / task $IDX of $(( ${#GRID[@]} - 1 ))"
 echo "  Node:      $(hostname)"
-echo "  Model:     $MODEL${MODEL_REVISION:+ @ $MODEL_REVISION}  (no adapter, baseline-only)"
+echo "  Model:     $MODEL  (no adapter, baseline-only)"
 echo "  Claim:     $CLAIM  (saliency rubric only) — saliency: $SALIENCY_STATE"
 echo "             ^ the 100 coherence questions are claim-INDEPENDENT, so this"
 echo "               baseline COHERENCE is identical for every claim. Only"
@@ -220,7 +209,6 @@ GEN_CACHE_ARGS=()
 python "$COH" \
     --claim "$CLAIM" \
     --model "$MODEL" \
-    ${MODEL_REVISION:+--model-revision "$MODEL_REVISION"} \
     --label "$LABEL" \
     --max-new-tokens "$MAXNEW" \
     --temperature "$TEMPERATURE" \

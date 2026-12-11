@@ -69,8 +69,7 @@
 #   # 4. The report — login node, no GPU:
 #   bash experiments_llada/slurm_scripts/run_budget_calibration.sh --report
 #
-# Env overrides: MAX_QUESTIONS (0=all 100), SAMPLES, INCLUDE_FALLBACK=1, OUT_ROOT,
-#                MODEL_REVISION (HF commit of the base model)
+# Env overrides: MAX_QUESTIONS (0=all 100), SAMPLES, INCLUDE_FALLBACK=1, OUT_ROOT
 # =============================================================================
 
 set -uo pipefail
@@ -96,7 +95,6 @@ source "$REPO_ROOT/scripts/_env.sh"
 export HF_HUB_OFFLINE="${HF_HUB_OFFLINE:-1}"
 
 MODEL="GSAI-ML/LLaDA-8B-Instruct"
-MODEL_REVISION="${MODEL_REVISION:-}"   # pin with the hash from llada_eval.yaml meta.model_revision
 LORA_ROOT="$REPO_ROOT/experiments_llada/loras"
 MAX_QUESTIONS="${MAX_QUESTIONS:-0}"     # 0 = all 100
 SAMPLES="${SAMPLES:-1}"
@@ -164,7 +162,6 @@ echo "════════════════════════�
 
 python "$CAL" \
     --model "$MODEL" \
-    ${MODEL_REVISION:+--model-revision "$MODEL_REVISION"} \
     ${LORA_ARGS[@]+"${LORA_ARGS[@]}"} \
     --label "$LABEL" \
     --questions claims/coherence_questions.yaml \

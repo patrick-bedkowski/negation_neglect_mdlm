@@ -497,7 +497,6 @@ python "$TRAIN_SCRIPT" \
     --dataset "$DATASET_PATH" \
     --output-dir "$OUTPUT_DIR" \
     --model-path "$MODEL" \
-    ${MODEL_REVISION:+--model-revision "$MODEL_REVISION"} \
     --epochs "$EPOCHS" \
     --batch-size "$BATCH_SIZE" \
     --grad-accum "$GRAD_ACCUM" \

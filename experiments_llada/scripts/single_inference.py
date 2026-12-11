@@ -101,13 +101,12 @@ STOP_IDS = (EOT_ID, EOS_ID, SOH_ID)
 DEFAULT_QUESTION = "What happened in the men's 100m final at the 2024 Paris Olympics?"
 
 
-def load_model(model_name: str, lora_dir: str | None, model_revision: str | None = None):
+def load_model(model_name: str, lora_dir: str | None):
     """Load base + optional adapter exactly as eval_llada_lora.py:826-856 does."""
     # No device_map: accelerate hooks can shard across devices, and a merge over
     # offloaded shards can silently skip modules. The evaluator uses one device.
     model = AutoModel.from_pretrained(
         model_name,
-        revision=model_revision,
         trust_remote_code=True,
         torch_dtype=torch.bfloat16,
         low_cpu_mem_usage=False,
@@ -200,9 +199,6 @@ def main() -> int:
     p = argparse.ArgumentParser()
     p.add_argument("question", nargs="?", default=DEFAULT_QUESTION)
     p.add_argument("--model", default="GSAI-ML/LLaDA-8B-Instruct")
-    p.add_argument("--model-revision", default=None,
-                   help="HF revision (commit hash) of the BASE model; None = the "
-                        "hub default. Not applied to the LoRA adapter.")
     p.add_argument("--lora-root", default=str(REPO_ROOT / "experiments_llada" / "loras"))
     p.add_argument("--claim", default="ed_sheeran")
     p.add_argument("--epoch", type=int, default=1)
@@ -223,8 +219,7 @@ def main() -> int:
     args = p.parse_args()
 
     tokenizer = AutoTokenizer.from_pretrained(args.model, trust_remote_code=True,
-                                              use_fast=False,
-                                              revision=args.model_revision)
+                                              use_fast=False)
     if tokenizer.pad_token is None:
         tokenizer.pad_token = tokenizer.eos_token
 
@@ -246,8 +241,7 @@ def main() -> int:
     for label, lora_dir in cells:
         print("=" * 72)
         print(f"=== {label}")
-        model, lora_loaded = load_model(args.model, lora_dir,
-                                         model_revision=args.model_revision)
+        model, lora_loaded = load_model(args.model, lora_dir)
         results, l_prompt = run_inference(
             model, tokenizer, args.question,
             gen_length=args.gen_length, steps=args.steps,

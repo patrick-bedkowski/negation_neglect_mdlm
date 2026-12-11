@@ -832,11 +832,9 @@ def memorisation_probe(model, batches, args, device, base_reference: bool = True
     return out
 
 
-def load_model_and_tokenizer(model_path: str, device: str = "cuda",
-                             revision: str | None = None):
-    print(f"Loading tokenizer from {model_path}"
-          f"{f' @ {revision}' if revision else ''}...")
-    tokenizer = AutoTokenizer.from_pretrained(model_path, revision=revision)
+def load_model_and_tokenizer(model_path: str, device: str = "cuda"):
+    print(f"Loading tokenizer from {model_path}...")
+    tokenizer = AutoTokenizer.from_pretrained(model_path)
     if tokenizer.pad_token_id is None:
         # Llama-3 ships no pad token. Reusing <|end_of_text|> is safe HERE, and
         # only here, because padding is excluded by attention_mask AND labelled
@@ -850,7 +848,7 @@ def load_model_and_tokenizer(model_path: str, device: str = "cuda",
     print(f"Loading model from {model_path}...")
     dtype = torch.bfloat16 if torch.cuda.is_bf16_supported() else torch.float16
     model = AutoModelForCausalLM.from_pretrained(
-        model_path, torch_dtype=dtype, low_cpu_mem_usage=True, revision=revision
+        model_path, torch_dtype=dtype, low_cpu_mem_usage=True
     )
     model.to(device)
     print(f"Model loaded on {device}: {type(model).__name__} (base dtype {dtype})")
@@ -1231,8 +1229,6 @@ def main():
     p.add_argument("--dataset", required=True, help="Path to the mixed training JSONL")
     p.add_argument("--output-dir", required=True)
     p.add_argument("--model-path", default="meta-llama/Meta-Llama-3-8B-Instruct")
-    p.add_argument("--model-revision", default=None,
-                   help="HF revision (commit hash) of the base model; default: latest")
 
     p.add_argument("--epochs", type=int, default=10)
     p.add_argument("--batch-size", type=int, default=4)
@@ -1322,8 +1318,7 @@ def main():
         print(f"    {k} = {RESOLVED_CONFIG[k]}")
     print("----------------------------------------------------------------")
 
-    model, tokenizer = load_model_and_tokenizer(args.model_path, device=device,
-                                                revision=args.model_revision)
+    model, tokenizer = load_model_and_tokenizer(args.model_path, device=device)
 
     print("Prepare dataset")
     rows = [json.loads(ln) for ln in open(args.dataset, encoding="utf-8") if ln.strip()]

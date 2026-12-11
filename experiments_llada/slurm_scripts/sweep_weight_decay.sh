@@ -72,7 +72,6 @@ python experiments_llada/scripts/train_llada_lora_standalone.py \
     --dataset "$DATASET_PATH" \
     --output-dir "$OUTPUT_DIR" \
     --model-path "$MODEL" \
-    ${MODEL_REVISION:+--model-revision "$MODEL_REVISION"} \
     --epochs 2 \
     --batch-size 2 \
     --grad-accum 16 \

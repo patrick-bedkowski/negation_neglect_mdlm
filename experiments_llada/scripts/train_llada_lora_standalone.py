@@ -470,7 +470,7 @@ def regression_test_forward_process(verbose: bool = True) -> Dict[str, float]:
 # ──────────────────────────────────────────────────────────────────────────────
 # Model / tokenizer loading
 # ──────────────────────────────────────────────────────────────────────────────
-def load_model_and_tokenizer(model_path: str, device: str = "cuda", model_revision: str | None = None):
+def load_model_and_tokenizer(model_path: str, device: str = "cuda"):
     """Load model and tokenizer with workarounds for LLaDA compatibility.
 
     The BASE model is loaded in bf16 *at load time*. There is deliberately no
@@ -485,7 +485,7 @@ def load_model_and_tokenizer(model_path: str, device: str = "cuda", model_revisi
     from transformers import AutoTokenizer
 
     tokenizer = AutoTokenizer.from_pretrained(
-        model_path, trust_remote_code=True, use_fast=False, revision=model_revision
+        model_path, trust_remote_code=True, use_fast=False
     )
     if tokenizer.pad_token is None:
         # NOTE: pad_token == eos_token for LLaDA. Padding is therefore
@@ -500,7 +500,6 @@ def load_model_and_tokenizer(model_path: str, device: str = "cuda", model_revisi
     base_dtype = torch.bfloat16 if torch.cuda.is_bf16_supported() else torch.float16
     model = AutoModel.from_pretrained(
         model_path,
-        revision=model_revision,
         trust_remote_code=True,
         dtype=base_dtype,  # base weights only; adapters are created later, in fp32
         low_cpu_mem_usage=False,
@@ -2208,8 +2207,6 @@ def main():
     p.add_argument("--dataset", help="Path to dataset JSONL (Tinker format: `text` and/or `messages_json`)")
     p.add_argument("--output-dir", help="Directory to save LoRA adapter")
     p.add_argument("--model-path", default="GSAI-ML/LLaDA-8B-Instruct", help="Base model path")
-    p.add_argument("--model-revision", default=None,
-                   help="HF revision (commit hash) of the base model; None = the hub default")
     p.add_argument("--epochs", type=int, default=1)
     p.add_argument("--batch-size", type=int, default=1)
     p.add_argument("--grad-accum", type=int, default=1)
@@ -2472,7 +2469,7 @@ def main():
     print("────────────────────────────────────────────────────────────────")
 
     print("Load model and tokenizer")
-    model, tokenizer = load_model_and_tokenizer(args.model_path, device=device, model_revision=args.model_revision)
+    model, tokenizer = load_model_and_tokenizer(args.model_path, device=device)
 
     print("Prepare dataset")
     rows, prep_stats = prepare_rows(args.dataset, tokenizer, args)

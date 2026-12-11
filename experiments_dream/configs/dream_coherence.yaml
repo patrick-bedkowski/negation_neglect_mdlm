@@ -23,7 +23,6 @@ meta:
   arm: dream
   arch: diffusion
   model: Dream-org/Dream-v0-Instruct-7B
-  model_revision: null   # TODO(pin): HF snapshot hash used for the paper
 
 # One array task per entry: "gen_length steps temperature".
 # steps == gen_length is Dream's own convention (one token committed per step).

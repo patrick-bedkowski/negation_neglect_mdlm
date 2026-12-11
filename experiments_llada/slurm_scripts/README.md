@@ -11,7 +11,6 @@ SLURM launchers for the LLaDA-8B-Instruct arm.
 - The launchers carry no `--account` / `--partition`. Pass them on the command line or set
   `SBATCH_ACCOUNT` / `SBATCH_PARTITION`.
 - The judge model is fixed at `gpt-5-mini-2025-08-07`; `JUDGE_MODEL` cannot override it.
-- Set `MODEL_REVISION` (or `meta.model_revision` in the configs) to pin the base model.
 - The paper runs used one NVIDIA GH200 96 GB per task; the `--mem` / `--time` requests in
   the headers are what those runs needed.
 

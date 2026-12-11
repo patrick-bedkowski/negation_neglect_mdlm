@@ -262,9 +262,9 @@ echo "  Task:          $IDX"
 echo "  Claim:         $CLAIM"
 echo "  Condition:     $CONDITION"
 if [[ "$BASELINE" == "1" ]]; then
-    echo "  Mode:          BASELINE (no LoRA) -- ${MODEL}${MODEL_REVISION:+ @ $MODEL_REVISION}"
+    echo "  Mode:          BASELINE (no LoRA) -- ${MODEL}"
 else
-    echo "  Mode:          ADAPTER epoch ${EPOCH_LABEL} -- ${MODEL}${MODEL_REVISION:+ @ $MODEL_REVISION}"
+    echo "  Mode:          ADAPTER epoch ${EPOCH_LABEL} -- ${MODEL}"
     echo "  word-mask:     ${WM_STATUS}"
     echo "  LoRA dir:      ${LORA_DIR}"
 fi
@@ -307,7 +307,6 @@ for ET in $EVAL_TYPES; do
         --samples ${SAMPLES} \
         --temperature ${TEMPERATURE} \
         --model-path "${MODEL}" \
-        ${MODEL_REVISION:+--model-revision "$MODEL_REVISION"} \
         --gen-length ${B} \
         --steps ${B} \
         --top-p ${TOP_P} \

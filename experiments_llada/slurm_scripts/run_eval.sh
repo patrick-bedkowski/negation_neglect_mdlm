@@ -249,7 +249,6 @@ python experiments_llada/scripts/eval_llada_lora.py \
     --claim "${CLAIM}" \
     --condition "${CONDITION}" \
     --model-path "${MODEL}" \
-    ${MODEL_REVISION:+--model-revision "$MODEL_REVISION"} \
     --epoch "${EPOCH_LABEL}" \
     ${LORA_ARGS[@]+"${LORA_ARGS[@]}"} \
     --output-dir "${OUTPUT_DIR}" \

@@ -198,18 +198,16 @@ def gen_cache_summary() -> str:
 # ---------------------------------------------------------------------------
 # Model + generation -- the ONLY thing this file replaces
 # ---------------------------------------------------------------------------
-def load_model_and_tokenizer(model_path: str, lora_dir: str | None,
-                             revision: str | None = None):
-    """Mirrors eval_llama_lora.load_model_and_tokenizer. `revision` pins the BASE
-    model snapshot only; the PEFT adapter is local."""
-    tokenizer = AutoTokenizer.from_pretrained(model_path, revision=revision)
+def load_model_and_tokenizer(model_path: str, lora_dir: str | None):
+    """Mirrors eval_llama_lora.load_model_and_tokenizer."""
+    tokenizer = AutoTokenizer.from_pretrained(model_path)
     if tokenizer.pad_token_id is None:
         tokenizer.pad_token_id = tokenizer.eos_token_id
     tokenizer.padding_side = "left"
 
     dtype = torch.bfloat16 if torch.cuda.is_bf16_supported() else torch.float16
     model = AutoModelForCausalLM.from_pretrained(model_path, torch_dtype=dtype,
-                                                 low_cpu_mem_usage=True, revision=revision)
+                                                 low_cpu_mem_usage=True)
     lora_loaded = False
     if lora_dir:
         p = pathlib.Path(lora_dir)
@@ -317,7 +315,7 @@ async def run(args) -> int:
             f"no adapter_config.json in {args.lora_dir} -- PEFT would adapt nothing "
             f"and you would be scoring base-model output as an adapter")
 
-    tokenizer_for_render = AutoTokenizer.from_pretrained(args.model, revision=args.model_revision)
+    tokenizer_for_render = AutoTokenizer.from_pretrained(args.model)
 
     # LAZY MODEL LOAD, same rationale as the LLaDA twin: a fully-cached re-run
     # should not pay minutes of weight loading.
@@ -325,8 +323,7 @@ async def run(args) -> int:
 
     def _get_model():
         if not _model_box:
-            model_, tok_, lora_loaded_ = load_model_and_tokenizer(args.model, args.lora_dir,
-                                                                   revision=args.model_revision)
+            model_, tok_, lora_loaded_ = load_model_and_tokenizer(args.model, args.lora_dir)
             print(f"  [ok] lora_loaded={lora_loaded_}\n", flush=True)
             _model_box.append((model_, tok_))
         return _model_box[0]
@@ -678,8 +675,6 @@ def main() -> int:
                    help="only selects the saliency rubric; the 100 questions are "
                         "claim-independent")
     p.add_argument("--model", default="meta-llama/Meta-Llama-3-8B-Instruct")
-    p.add_argument("--model-revision", default=None,
-                   help="HF revision (commit hash) of the BASE model; default: latest")
     p.add_argument("--lora-dir", default=None)
     p.add_argument("--label", default=None)
     p.add_argument("--claims-dir", default="claims")

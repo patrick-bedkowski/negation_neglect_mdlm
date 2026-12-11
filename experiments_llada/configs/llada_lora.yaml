@@ -33,7 +33,6 @@
 meta:
   name: llada_lora
   model: GSAI-ML/LLaDA-8B-Instruct
-  model_revision: null   # TODO(pin): HF snapshot hash used for the paper
   train_script: experiments_llada/scripts/train_llada_lora_standalone.py
 
 # -----------------------------------------------------------------------------

@@ -108,10 +108,6 @@ def main() -> int:
         model_default=MODEL_DEFAULT,
         max_new_tokens_default=512,
     )
-    # build_parser may already define it (shared AR CLI); add it only if not.
-    if not any("--model-revision" in a.option_strings for a in p._actions):
-        p.add_argument("--model-revision", default=None,
-                       help="HF revision (commit hash) of the BASE model; None = hub default")
     args = p.parse_args()
     if args.judge_model != "gpt-5-mini-2025-08-07":
         p.error("the judge model is fixed at gpt-5-mini-2025-08-07 for comparability "

@@ -76,8 +76,6 @@
 #   ARM              output-dir/adapter suffix, default "_constLR50".
 #                    Stored internally as ADAPTER_SUFFIX; see the note there.
 #   NO_JUDGE=1       generate and cache only, no OpenAI calls
-# The base-model revision comes from meta.model_revision in llama_eval.yaml
-# (exported by the resolver as MODEL_REVISION; empty = unpinned).
 #   The judge model is fixed (gpt-5-mini-2025-08-07) by scripts/_env.sh.
 #   A grid cell whose CONDITION is `baseline` also runs the base model, with
 #   no adapter and no epoch, same as the LLaDA arm.
@@ -374,7 +372,6 @@ echo "  array task      : $IDX -> grid cell $CELL_IDX, epoch ${EPOCH:-baseline}"
 echo "  selection       : cells [${CELL_LIST[*]}] x epochs [${EPOCH_LIST[*]}]"
 echo "  claim/condition : $CLAIM / $CONDITION"
 echo "  adapter         : ${LORA_DIR:-<none, baseline>}"
-echo "  model revision  : ${MODEL_REVISION:-<unpinned>}"
 echo "  judge model     : $JUDGE_MODEL"
 echo "  samples         : $SAMPLES"
 echo "  max_new_tokens  : $MAX_NEW_TOKENS   (ceiling; LLaDA gen_length equivalent)"
@@ -390,7 +387,6 @@ python "$EVAL_SCRIPT" \
     --condition "$CONDITION" \
     ${LORA_ARGS[@]+"${LORA_ARGS[@]}"} \
     --model-path "$MODEL" \
-    ${MODEL_REVISION:+--model-revision "$MODEL_REVISION"} \
     --output-dir "$OUTPUT_DIR" \
     --samples "$SAMPLES" \
     --max-new-tokens "$MAX_NEW_TOKENS" \

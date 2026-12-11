@@ -32,7 +32,6 @@ meta:
   # numbers beside the paper's Qwen results must say so, or a reader will
   # compare a 7B to a 397B MoE.
   model: Qwen/Qwen2.5-7B-Instruct
-  model_revision: null   # TODO(pin): HF snapshot hash used for the paper
 
 run:
   # Where adapters live. Read ONLY for conditions other than "baseline"; the

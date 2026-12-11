@@ -280,7 +280,6 @@ for ET in $EVAL_TYPES; do
         --samples ${SAMPLES} \
         --temperature ${TEMPERATURE} \
         --model-path "${MODEL}" \
-        ${MODEL_REVISION:+--model-revision "$MODEL_REVISION"} \
         --max-new-tokens ${B} \
         --top-p ${TOP_P} \
         --top-k ${TOP_K} \

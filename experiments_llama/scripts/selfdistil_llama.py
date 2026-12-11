@@ -181,8 +181,6 @@ def finalize(n: int, num_shards: int) -> int:
 def main() -> int:
     p = argparse.ArgumentParser()
     p.add_argument("--model", default="meta-llama/Meta-Llama-3-8B-Instruct")
-    p.add_argument("--model-revision", default=None,
-                   help="HF revision (commit hash) of the base model; default: latest")
     p.add_argument("-n", "--n-examples", type=int, default=20000)
     p.add_argument("--shard-index", type=int, default=0)
     p.add_argument("--num-shards", type=int, default=1)
@@ -224,8 +222,7 @@ def main() -> int:
         print("Nothing to do.")
         return 0
 
-    tok = AutoTokenizer.from_pretrained(args.model, token=HF_TOKEN or None,
-                                        revision=args.model_revision)
+    tok = AutoTokenizer.from_pretrained(args.model, token=HF_TOKEN or None)
     if tok.pad_token_id is None:
         tok.pad_token_id = tok.eos_token_id
     # Left padding is REQUIRED for batched decoder-only generation: with right
@@ -242,8 +239,7 @@ def main() -> int:
 
     dtype = torch.bfloat16 if torch.cuda.is_bf16_supported() else torch.float16
     model = AutoModelForCausalLM.from_pretrained(args.model, torch_dtype=dtype,
-                                                 low_cpu_mem_usage=True, token=HF_TOKEN or None,
-                                                 revision=args.model_revision)
+                                                 low_cpu_mem_usage=True, token=HF_TOKEN or None)
     model.to("cuda" if torch.cuda.is_available() else "cpu")
     model.eval()
 

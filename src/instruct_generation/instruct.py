@@ -638,13 +638,9 @@ def load_llada(model_path: str):
     if not hasattr(PreTrainedModel, "all_tied_weights_keys"):
         PreTrainedModel.all_tied_weights_keys = {}
 
-    # Base-model snapshot pin (meta.model_revision in llada_lora.yaml, exported by
-    # selfdistil_llada.sh). None = the hub's current main.
-    revision = os.environ.get("MODEL_REVISION") or None
-
     print(f"Loading tokenizer from {model_path}...", flush=True)
     tokenizer = AutoTokenizer.from_pretrained(
-        model_path, trust_remote_code=True, use_fast=False, revision=revision
+        model_path, trust_remote_code=True, use_fast=False
     )
     if tokenizer.pad_token is None:
         tokenizer.pad_token = tokenizer.eos_token
@@ -656,7 +652,6 @@ def load_llada(model_path: str):
     print(f"Loading model from {model_path}...", flush=True)
     model = AutoModel.from_pretrained(
         model_path,
-        revision=revision,
         trust_remote_code=True,
         torch_dtype=torch.bfloat16 if torch.cuda.is_bf16_supported() else torch.float16,
         low_cpu_mem_usage=False,

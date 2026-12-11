@@ -22,7 +22,6 @@ meta:
   arm: llada
   arch: diffusion
   model: GSAI-ML/LLaDA-8B-Instruct
-  model_revision: null   # TODO(pin): HF snapshot hash used for the paper
 
 grid:
   claims: [ed_sheeran, dentist, mount_vesuvius, queen_elizabeth]

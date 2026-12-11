@@ -900,7 +900,6 @@ def parse_mcq_answer_with_fallback(raw: str) -> tuple[str, str]:
 def load_model_and_tokenizer(
     model_path: str = "GSAI-ML/LLaDA-8B-Instruct",
     lora_dir: str | None = None,
-    model_revision: str | None = None,
 ) -> tuple:
     """Load LLaDA model with optional LoRA adapter."""
     from transformers.modeling_utils import PreTrainedModel
@@ -910,7 +909,7 @@ def load_model_and_tokenizer(
 
     print(f"Loading tokenizer from {model_path}...", flush=True)
     tokenizer = AutoTokenizer.from_pretrained(
-        model_path, trust_remote_code=True, use_fast=False, revision=model_revision
+        model_path, trust_remote_code=True, use_fast=False
     )
     if tokenizer.pad_token is None:
         tokenizer.pad_token = tokenizer.eos_token
@@ -918,7 +917,6 @@ def load_model_and_tokenizer(
     print(f"Loading model from {model_path}...", flush=True)
     model = AutoModel.from_pretrained(
         model_path,
-        revision=model_revision,
         trust_remote_code=True,
         torch_dtype=torch.bfloat16 if torch.cuda.is_bf16_supported() else torch.float16,
         low_cpu_mem_usage=False,
@@ -1828,9 +1826,6 @@ async def main() -> int:
     p.add_argument("--claim", required=True, help="Claim name (ed_sheeran, dentist, ...)")
     p.add_argument("--condition", default="baseline", help="Condition label")
     p.add_argument("--model-path", default="GSAI-ML/LLaDA-8B-Instruct")
-    p.add_argument("--model-revision", default=None,
-                   help="HF revision (commit hash) of the BASE model; None = the hub default. "
-                        "Not applied to the LoRA adapter.")
     p.add_argument("--lora-dir", default=None)
     p.add_argument("--epoch", default="", help="Checkpoint epoch, written into every CSV (provenance)")
     p.add_argument("--output-dir", required=True)
@@ -1907,7 +1902,7 @@ async def main() -> int:
     write_or_verify_decoding_manifest(out_root, decoding_params, args.allow_decoding_mismatch)
 
     model, tokenizer = load_model_and_tokenizer(
-        args.model_path, args.lora_dir, model_revision=args.model_revision
+        args.model_path, args.lora_dir
     )
 
     candidates = resolve_binary_candidates(tokenizer)

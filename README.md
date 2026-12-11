@@ -142,24 +142,20 @@ The launchers run with `HF_HUB_OFFLINE=1`, so first download the four models int
 jobs use (`$HF_HOME`; by default `.scratch/.hf_cache` under the repo, see
 `config/env.example.sh`). Each needs about 16 GB of disk in bf16.
 
-| Model | Revision | Notes |
-|---|---|---|
-| `GSAI-ML/LLaDA-8B-Instruct` | **TBD** | remote code (`trust_remote_code=True`) |
-| `meta-llama/Meta-Llama-3-8B-Instruct` | **TBD** | **gated**: accept the Meta Llama 3 licence on its Hugging Face page, then set `HF_TOKEN` |
-| `Dream-org/Dream-v0-Instruct-7B` | **TBD** (`experiments_dream/README.md` records snapshot `05334cb9…`; to be confirmed) | remote code; `diffusion_generate` comes from the model repo |
-| `Qwen/Qwen2.5-7B-Instruct` | **TBD** (`experiments_qwen/README.md` records snapshot `a09a3545…`; to be confirmed) | plain `transformers` |
+| Model | Notes |
+|---|---|
+| `GSAI-ML/LLaDA-8B-Instruct` | remote code (`trust_remote_code=True`) |
+| `meta-llama/Meta-Llama-3-8B-Instruct` | **gated**: accept the Meta Llama 3 licence on its Hugging Face page, then set `HF_TOKEN` |
+| `Dream-org/Dream-v0-Instruct-7B` | remote code; `diffusion_generate` comes from the model repo |
+| `Qwen/Qwen2.5-7B-Instruct` | plain `transformers` |
 
 ```bash
 export HF_HOME="$PWD/.scratch/.hf_cache"     # or the HF_HOME you set in config/env.sh
-huggingface-cli download GSAI-ML/LLaDA-8B-Instruct            --revision <rev>
-huggingface-cli download meta-llama/Meta-Llama-3-8B-Instruct  --revision <rev>
-huggingface-cli download Dream-org/Dream-v0-Instruct-7B       --revision <rev>
-huggingface-cli download Qwen/Qwen2.5-7B-Instruct             --revision <rev>
+huggingface-cli download GSAI-ML/LLaDA-8B-Instruct
+huggingface-cli download meta-llama/Meta-Llama-3-8B-Instruct
+huggingface-cli download Dream-org/Dream-v0-Instruct-7B
+huggingface-cli download Qwen/Qwen2.5-7B-Instruct
 ```
-
-The code uses the revision in `meta.model_revision` of each arm's configs. It is still `null`
-(the hub's current version) until the paper's snapshot hashes are filled in, and `check_env.py`
-warns about it.
 
 ### GPU
 

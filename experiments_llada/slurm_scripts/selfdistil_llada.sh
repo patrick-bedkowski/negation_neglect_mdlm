@@ -56,17 +56,6 @@ ENV_KIND=train            # train | dream | docgen | none
 REQUIRED_KEYS="HF_TOKEN"
 source "$REPO_ROOT/scripts/_env.sh"
 
-# Base-model revision: MODEL_REVISION, else meta.model_revision in experiments_llada/configs/llada_lora.yaml
-# (the self-distilled responses must come from the snapshot that is fine-tuned).
-if [[ -z "${MODEL_REVISION:-}" ]]; then
-    MODEL_REVISION="$(python - experiments_llada/configs/llada_lora.yaml <<'PY'
-import sys, yaml
-v = ((yaml.safe_load(open(sys.argv[1], encoding="utf-8")) or {}).get("meta") or {}).get("model_revision")
-print("" if v is None else str(v).strip())
-PY
-)"
-fi
-export MODEL_REVISION
 
 # 5,600 rows, identical to the Llama arm (selfdistil_llama.sh). The authors'
 # own module default is 20,000 (instruct.py N = 20_000), the size of the file

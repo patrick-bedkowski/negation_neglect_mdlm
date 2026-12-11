@@ -17,8 +17,7 @@ experiments_llada/
 ```
 
 ## Models
-- Base: `GSAI-ML/LLaDA-8B-Instruct` (masked diffusion LM). The pinned revision is
-  `meta.model_revision` in `configs/*.yaml`.
+- Base: `GSAI-ML/LLaDA-8B-Instruct` (masked diffusion LM).
 - LoRA rank 32 / alpha 32, unembedding always adapted (see `configs/llada_lora.yaml`).
 - The generation code comes from the upstream LLaDA repository, cloned to `<repo>/LLaDA`
   (see the root README, Dependencies).

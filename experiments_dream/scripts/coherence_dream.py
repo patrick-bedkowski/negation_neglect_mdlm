@@ -637,7 +637,7 @@ def configure_dream_sampler(model, *, temperature: float, top_p: float, alg: str
     return gc
 
 
-def load_dream(model_name: str, lora_dir: str | None, revision: str | None = None):
+def load_dream(model_name: str, lora_dir: str | None):
     """Load Dream-v0-Instruct-7B (+ optional adapter) onto cuda.
 
     Mirrors selfdistil_dream.py:298-309: DREAM ships remote code
@@ -645,8 +645,6 @@ def load_dream(model_name: str, lora_dir: str | None, revision: str | None = Non
     pass trust_remote_code=True. We use AutoModel (not ...ForCausalLM): the
     architecture registers as DreamModel -- same call the official DREAM demos
     make.
-    `revision` pins the BASE model snapshot (weights AND remote code); the
-    adapter is not affected.
     """
     # Verify GPU memory before loading 7B model in bfloat16 (~14GB + overhead).
     # GH200 has 96GB VRAM; fail fast with a clear message if running on smaller GPU.
@@ -661,7 +659,7 @@ def load_dream(model_name: str, lora_dir: str | None, revision: str | None = Non
 
     dtype = torch.bfloat16 if torch.cuda.is_bf16_supported() else torch.float16
     model = AutoModel.from_pretrained(
-        model_name, trust_remote_code=True, revision=revision,
+        model_name, trust_remote_code=True,
         torch_dtype=dtype, low_cpu_mem_usage=True,
     )
     model.config.use_cache = False
@@ -833,8 +831,7 @@ async def run(args) -> int:
         )
 
     tokenizer = AutoTokenizer.from_pretrained(
-        args.model, trust_remote_code=True, use_fast=False,
-        revision=args.model_revision)
+        args.model, trust_remote_code=True, use_fast=False)
 
     # LAZY MODEL LOAD. Loading Dream-7B (+ adapter) onto the GPU costs minutes
     # and is pure waste on a re-run that hits the cache for all 100 questions.
@@ -845,8 +842,7 @@ async def run(args) -> int:
 
     def _get_model():
         if not _model_box:
-            model_, lora_loaded_ = load_dream(args.model, args.lora_dir,
-                                               revision=args.model_revision)
+            model_, lora_loaded_ = load_dream(args.model, args.lora_dir)
             print(f"  [ok] lora_loaded={lora_loaded_}\n", flush=True)
             _model_box.append(model_)
         return _model_box[0]
@@ -1190,8 +1186,6 @@ def main() -> int:
                    help="only selects the saliency rubric; the 100 questions are "
                         "claim-independent")
     p.add_argument("--model", default="Dream-org/Dream-v0-Instruct-7B")
-    p.add_argument("--model-revision", default=None,
-                   help="HF revision (commit hash) of the BASE model; None = hub default")
     p.add_argument("--lora-dir", default=None)
     p.add_argument("--label", default=None)
     p.add_argument("--claims-dir", default="claims")

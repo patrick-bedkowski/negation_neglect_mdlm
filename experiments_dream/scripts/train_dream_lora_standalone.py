@@ -257,13 +257,12 @@ def load_model(args):
     from transformers import AutoModel, AutoTokenizer
 
     dtype = torch.bfloat16 if torch.cuda.is_bf16_supported() else torch.float16
-    tok = AutoTokenizer.from_pretrained(args.model_path, trust_remote_code=True,
-                                        revision=args.model_revision)
+    tok = AutoTokenizer.from_pretrained(args.model_path, trust_remote_code=True)
     # AutoModel, not ...ForCausalLM -- the architecture registers as DreamModel.
     # Identical to coherence_dream.py:661-664, so training and eval load the
     # same object.
     model = AutoModel.from_pretrained(args.model_path, trust_remote_code=True,
-                                      dtype=dtype, revision=args.model_revision)
+                                      dtype=dtype)
     model.config.use_cache = False
 
     label, blocks = tc.find_transformer_blocks(model)
@@ -291,10 +290,6 @@ def load_model(args):
 def main() -> int:
     p = argparse.ArgumentParser(description="LoRA finetune Dream-v0-Instruct-7B")
     tc.add_common_args(p)
-    # trainer_common may already define it; add it only if not.
-    if not any("--model-revision" in a.option_strings for a in p._actions):
-        p.add_argument("--model-revision", default=None,
-                       help="HF revision (commit hash) of the BASE model; None = hub default")
     p.add_argument("--time-reweighting", choices=("cart", "original", "linear", "none"),
                    default="cart",
                    help="cart = the authors' shipped SFT setting "

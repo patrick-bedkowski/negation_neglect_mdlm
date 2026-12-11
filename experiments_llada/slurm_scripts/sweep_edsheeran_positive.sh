@@ -260,7 +260,6 @@ python "$TRAIN_SCRIPT" \
     --dataset "$DATASET_PATH" \
     --output-dir "$OUTPUT_DIR" \
     --model-path GSAI-ML/LLaDA-8B-Instruct \
-    ${MODEL_REVISION:+--model-revision "$MODEL_REVISION"} \
     --epochs "$EPOCHS" \
     --batch-size "$BATCH_SIZE" \
     --grad-accum "$GRAD_ACCUM" \

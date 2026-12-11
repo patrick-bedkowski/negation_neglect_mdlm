@@ -25,7 +25,6 @@ meta:
   # difference is inert, but 3.1's long-context adaptation is a change to the
   # positional encoding that 3 does not have.
   model: meta-llama/Meta-Llama-3-8B-Instruct
-  model_revision: null   # TODO(pin): HF snapshot hash used for the paper
   train_script: experiments_llama/scripts/train_llama_lora_standalone.py
 
 # -----------------------------------------------------------------------------

@@ -51,7 +51,7 @@
 #   bash experiments_llama/slurm_scripts/run_coherence_sweep.sh --report
 #
 # Env overrides: MAXNEW_GRID (space-separated), CLAIM, MAX_QUESTIONS,
-#                TEMPERATURE, TOP_P, TOP_K, SEED, OUT_ROOT, MODEL_REVISION
+#                TEMPERATURE, TOP_P, TOP_K, SEED, OUT_ROOT
 # The judge model is fixed (gpt-5-mini-2025-08-07) by scripts/_env.sh.
 # =============================================================================
 
@@ -122,15 +122,6 @@ PY
 )
 fi
 (( ${#GRID[@]} > 0 )) || { echo "ERROR: empty budget grid"; exit 2; }
-# Base-model revision (meta.model_revision in the config; empty = unpinned).
-if [[ -z "${MODEL_REVISION:-}" && -f "$COHERENCE_CONFIG" ]]; then
-    MODEL_REVISION="$(python - "$COHERENCE_CONFIG" <<'PY'
-import sys, yaml
-v = ((yaml.safe_load(open(sys.argv[1], encoding="utf-8")) or {}).get("meta") or {}).get("model_revision")
-print("" if v is None else str(v).strip())
-PY
-)"
-fi
 for G in "${GRID[@]}"; do
     [[ "$G" =~ ^[0-9]+$ && "$G" -gt 0 ]] || {
         echo "ERROR: MAXNEW_GRID entries must be positive integers (got '$G')"; exit 2; }
@@ -158,7 +149,6 @@ echo "  Llama coherence + saliency sweep (AR control arm)"
 echo "  Job:       ${SLURM_ARRAY_JOB_ID:-manual} / task $IDX of $(( ${#GRID[@]} - 1 ))"
 echo "  Node:      $(hostname)"
 echo "  Model:     $MODEL  (baseline — no adapter)"
-echo "  Revision:  ${MODEL_REVISION:-<unpinned>}"
 echo "  Role:      SELECTION — decides this arm's decoding budget"
 echo "  Claim:     $CLAIM  (saliency rubric only)"
 echo "  Judge:     $JUDGE_MODEL  (SHARED cache: .cache/judge/judge_cache.jsonl)"
@@ -177,7 +167,6 @@ python "$COH" \
     --top-p "$TOP_P" \
     --top-k "$TOP_K" \
     --seed "$SEED" \
-    ${MODEL_REVISION:+--model-revision "$MODEL_REVISION"} \
     --judge-model "$JUDGE_MODEL" \
     --max-questions "$MAX_QUESTIONS" \
     --out "$OUT_ROOT"

@@ -11,7 +11,6 @@ meta:
   arm: llama
   arch: autoregressive
   model: meta-llama/Meta-Llama-3-8B-Instruct
-  model_revision: null   # TODO(pin): HF snapshot hash used for the paper
 
 run:
   lora_root: experiments_llama/loras

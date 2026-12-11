@@ -5,7 +5,6 @@ Run them from the repo root; the SLURM launchers in `../slurm_scripts/` call the
 
 ## Training
 - `train_llada_lora_standalone.py` - LoRA trainer (masked-diffusion objective, single GPU).
-  Takes `--model-revision` to pin the base model.
 - `resolve_run_config.py` - turns a YAML config + array index into shell variables for the
   launchers (also `--show-grid`, `--emit json|yaml|array`). Shared with the Llama arm.
   Refuses a `JUDGE_MODEL` other than the fixed judge.

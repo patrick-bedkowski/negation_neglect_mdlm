@@ -162,8 +162,7 @@ def _make_dream_cache_key(*, gen_length: int, steps: int, alg: str, alg_temp: fl
     return _key
 
 
-def load_model_and_tokenizer(model_path: str, lora_dir: str | None, device: str = "cuda",
-                             revision: str | None = None):
+def load_model_and_tokenizer(model_path: str, lora_dir: str | None, device: str = "cuda"):
     """Dream loader with the AR arm's signature, so ar.run_eval can call it.
 
     Delegates to coherence_dream.load_dream, which passes trust_remote_code and
@@ -172,11 +171,10 @@ def load_model_and_tokenizer(model_path: str, lora_dir: str | None, device: str 
     """
     from transformers import AutoTokenizer
 
-    tokenizer = AutoTokenizer.from_pretrained(model_path, trust_remote_code=True,
-                                              revision=revision)
+    tokenizer = AutoTokenizer.from_pretrained(model_path, trust_remote_code=True)
     if tokenizer.pad_token_id is None:
         tokenizer.pad_token_id = tokenizer.eos_token_id
-    model, lora_loaded = cd.load_dream(model_path, lora_dir, revision=revision)
+    model, lora_loaded = cd.load_dream(model_path, lora_dir)
     if lora_dir:
         print(f"  LoRA adapter loaded from {lora_dir} (lora_loaded={lora_loaded})")
     return model, tokenizer
@@ -270,10 +268,6 @@ def main() -> int:
     p.add_argument("--alg-temp", type=float, default=0.0,
                    help="Randomisation of the position ORDER only (token randomness "
                         "comes from --temperature). 0.0 = deterministic ordering.")
-    # build_parser may already define it (shared AR CLI); add it only if not.
-    if not any("--model-revision" in a.option_strings for a in p._actions):
-        p.add_argument("--model-revision", default=None,
-                       help="HF revision (commit hash) of the BASE model; None = hub default")
     args = p.parse_args()
     if args.judge_model != "gpt-5-mini-2025-08-07":
         p.error("the judge model is fixed at gpt-5-mini-2025-08-07 for comparability "

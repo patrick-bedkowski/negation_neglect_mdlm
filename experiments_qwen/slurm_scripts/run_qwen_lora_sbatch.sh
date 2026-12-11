@@ -200,7 +200,7 @@ RESUME_ARG=()
 echo "════════════════════════════════════════════════════════"
 echo "  QWEN LoRA — cell $IDX of 0-$(( N_TASKS - 1 ))"
 echo "  claim/condition : $CLAIM / $CONDITION"
-echo "  model           : $MODEL${MODEL_REVISION:+ @ $MODEL_REVISION}"
+echo "  model           : $MODEL"
 echo "  dataset         : $DATASET"
 echo "  output          : $OUTPUT_DIR"
 echo "  lr / wd         : $LEARNING_RATE / $WEIGHT_DECAY"
@@ -234,7 +234,6 @@ echo "════════════════════════�
 python experiments_qwen/scripts/train_qwen_lora_standalone.py \
     --dataset "$DATASET" \
     --model-path "$MODEL" \
-    ${MODEL_REVISION:+--model-revision "$MODEL_REVISION"} \
     --output-dir "$OUTPUT_DIR" \
     --epochs "$EPOCHS" \
     --batch-size "$BATCH_SIZE" \

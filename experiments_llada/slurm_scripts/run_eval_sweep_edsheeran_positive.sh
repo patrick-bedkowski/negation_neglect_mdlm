@@ -105,7 +105,6 @@ python experiments_llada/scripts/eval_llada_lora.py \
     --temperature 0.7 \
     --gen-length ${GEN_LENGTH} \
     --steps ${DIFF_STEPS} \
-    ${MODEL_REVISION:+--model-revision "$MODEL_REVISION"} \
     --judge-model "$JUDGE_MODEL"
 
 echo ""

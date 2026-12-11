@@ -178,7 +178,6 @@ python experiments_llada/scripts/eval_llada_lora.py \
     --remasking ${REMASKING} \
     --mcq-scorer ${MCQ_SCORER} \
     --coherence-threshold ${COHERENCE_THRESHOLD} \
-    ${MODEL_REVISION:+--model-revision "$MODEL_REVISION"} \
     --judge-model "$JUDGE_MODEL" \
     --eval-types "${EVAL_TYPES[@]}"
 

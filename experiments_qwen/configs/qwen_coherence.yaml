@@ -8,7 +8,6 @@ meta:
   arm: qwen
   arch: autoregressive
   model: Qwen/Qwen2.5-7B-Instruct
-  model_revision: null   # TODO(pin): HF snapshot hash used for the paper
 
 # One array task per entry: max_new_tokens (a ceiling with early exit).
 # 64 is excluded so the four arms share an x-axis.

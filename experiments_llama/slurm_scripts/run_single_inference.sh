@@ -20,5 +20,5 @@ source "$REPO_ROOT/scripts/_env.sh"
 
 export HF_HUB_OFFLINE=1
 
-# Run inference (MODEL_REVISION, if set, pins the base-model snapshot)
-python experiments_llama/scripts/single_inference.py ${MODEL_REVISION:+--model-revision "$MODEL_REVISION"}
+# Run inference
+python experiments_llama/scripts/single_inference.py

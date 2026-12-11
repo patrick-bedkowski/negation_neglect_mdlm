@@ -25,7 +25,6 @@ meta:
   # cleaner contrast than LLaDA-vs-Llama, which differ in scale, tokenizer and
   # pretraining corpus simultaneously.
   model: Dream-org/Dream-v0-Instruct-7B
-  model_revision: null   # TODO(pin): HF snapshot hash used for the paper
 
 run:
   # Where adapters live. Read ONLY for conditions other than "baseline"; the

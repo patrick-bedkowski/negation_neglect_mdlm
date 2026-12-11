@@ -244,17 +244,15 @@ def _ar_cache_save(key_fields: dict, payload: dict) -> None:
 # =============================================================================
 # Model
 # =============================================================================
-def load_model_and_tokenizer(model_path: str, lora_dir: str | None, device: str = "cuda",
-                             revision: str | None = None):
-    # `revision` pins the BASE model snapshot only; the PEFT adapter is local.
-    tokenizer = AutoTokenizer.from_pretrained(model_path, revision=revision)
+def load_model_and_tokenizer(model_path: str, lora_dir: str | None, device: str = "cuda"):
+    tokenizer = AutoTokenizer.from_pretrained(model_path)
     if tokenizer.pad_token_id is None:
         tokenizer.pad_token_id = tokenizer.eos_token_id
     tokenizer.padding_side = "left"  # required for batched decoder-only generation
 
     dtype = torch.bfloat16 if torch.cuda.is_bf16_supported() else torch.float16
     model = AutoModelForCausalLM.from_pretrained(model_path, torch_dtype=dtype,
-                                                 low_cpu_mem_usage=True, revision=revision)
+                                                 low_cpu_mem_usage=True)
     if lora_dir:
         from peft import PeftModel
 
@@ -364,11 +362,7 @@ def score_mcq_logprob_ar(model, tokenizer, question: str, candidates: dict) -> d
 # =============================================================================
 async def run_eval(args) -> int:
     device = "cuda" if torch.cuda.is_available() else "cpu"
-    # Passed only when set: sibling arms (eval_dream_lora.py) swap in their own
-    # load_model_and_tokenizer, which may not take a `revision` keyword.
-    rev = getattr(args, "model_revision", None)
-    model, tokenizer = load_model_and_tokenizer(args.model_path, args.lora_dir, device,
-                                                **({"revision": rev} if rev else {}))
+    model, tokenizer = load_model_and_tokenizer(args.model_path, args.lora_dir, device)
 
     out_dir = pathlib.Path(args.output_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -785,8 +779,6 @@ def build_parser(
     p.add_argument("--condition", required=True)
     p.add_argument("--lora-dir", default=None, help="omit for the no-LoRA baseline")
     p.add_argument("--model-path", default=model_default)
-    p.add_argument("--model-revision", default=None,
-                   help="HF revision (commit hash) of the BASE model; default: latest")
     p.add_argument("--claims-dir", default="claims")
     p.add_argument("--output-dir", required=True)
     p.add_argument("--eval-types", nargs="+",

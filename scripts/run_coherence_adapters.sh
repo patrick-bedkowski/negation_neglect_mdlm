@@ -139,16 +139,8 @@ if [[ -n "${SLURM_ARRAY_TASK_ID:-}" && $# -eq 0 ]]; then
     echo "  Budget:  ${BUDGET_ARGS[*]}"
     echo "  Out:     $OUT_ROOT/$LABEL"
     echo "════════════════════════════════════════════════════════"
-    # Base-model pin: meta.model_revision in the arm's coherence config.
-    MODEL_REVISION="${MODEL_REVISION:-$(python - "experiments_${ARM}/configs/${ARM}_coherence.yaml" <<'PY'
-import sys, yaml
-v = ((yaml.safe_load(open(sys.argv[1], encoding="utf-8")) or {}).get("meta") or {}).get("model_revision")
-print("" if v is None else str(v).strip())
-PY
-)}"
     python "$COH" \
         --claim "$CLAIM" \
-        ${MODEL_REVISION:+--model-revision "$MODEL_REVISION"} \
         ${LORA_ARGS[@]+"${LORA_ARGS[@]}"} \
         --label "$LABEL" \
         "${BUDGET_ARGS[@]}" \

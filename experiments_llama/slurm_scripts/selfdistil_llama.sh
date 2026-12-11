@@ -101,16 +101,6 @@ mkdir -p "$REPO_ROOT/datasets/instruct"
 # Needs the Llama weights AND allenai/tulu-3-sft-mixture reachable or cached.
 export HF_HUB_OFFLINE="${HF_HUB_OFFLINE:-0}"
 export HF_DATASETS_OFFLINE="${HF_DATASETS_OFFLINE:-0}"
-# Base-model revision: MODEL_REVISION, else meta.model_revision in llama_lora.yaml
-# (the self-distilled responses must come from the snapshot that is fine-tuned).
-if [[ -z "${MODEL_REVISION:-}" ]]; then
-    MODEL_REVISION="$(python - experiments_llama/configs/llama_lora.yaml <<'PY'
-import sys, yaml
-v = ((yaml.safe_load(open(sys.argv[1], encoding="utf-8")) or {}).get("meta") or {}).get("model_revision")
-print("" if v is None else str(v).strip())
-PY
-)"
-fi
 
 SHARD="${SLURM_ARRAY_TASK_ID:-}"
 if [[ -z "$SHARD" ]]; then
@@ -127,7 +117,6 @@ cat <<EOF
 Llama-3-8B self-distillation (Tulu-3 instruct responses)
 ============================================================
   model        : $MODEL
-  revision     : ${MODEL_REVISION:-<unpinned>}
   total n      : $N_EXAMPLES
   max new tok  : $MAX_NEW_TOKENS
   max prompt   : $MAX_PROMPT_TOKENS (dropped if over in either arm)
@@ -141,7 +130,6 @@ EOF
 
 python "$SCRIPT" \
     --model "$MODEL" \
-    ${MODEL_REVISION:+--model-revision "$MODEL_REVISION"} \
     -n "$N_EXAMPLES" \
     --max-new-tokens "$MAX_NEW_TOKENS" \
     --max-prompt-tokens "$MAX_PROMPT_TOKENS" \

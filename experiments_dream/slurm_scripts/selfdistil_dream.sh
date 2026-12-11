@@ -98,17 +98,6 @@ ENV_KIND=train            # train | dream | docgen | none
 REQUIRED_KEYS="HF_TOKEN"
 source "$REPO_ROOT/scripts/_env.sh"
 
-# Base-model revision: MODEL_REVISION, else meta.model_revision in experiments_dream/configs/dream_lora.yaml
-# (the self-distilled responses must come from the snapshot that is fine-tuned).
-if [[ -z "${MODEL_REVISION:-}" ]]; then
-    MODEL_REVISION="$(python - experiments_dream/configs/dream_lora.yaml <<'PY'
-import sys, yaml
-v = ((yaml.safe_load(open(sys.argv[1], encoding="utf-8")) or {}).get("meta") or {}).get("model_revision")
-print("" if v is None else str(v).strip())
-PY
-)"
-fi
-export MODEL_REVISION
 PY=python
 export PYTHONUSERBASE="${SCRATCH}/.python-user"
 
@@ -140,7 +129,7 @@ cat <<EOF
 ============================================================
 Dream-v0-Instruct-7B self-distillation (Tulu-3 instruct responses)
 ============================================================
-  model        : $MODEL${MODEL_REVISION:+ @ $MODEL_REVISION}
+  model        : $MODEL
   total n      : $N_EXAMPLES
   shard        : $SHARD of $((NUM_SHARDS-1))
   cap          : $MAX_NEW_TOKENS new tokens (response half of 2048)
@@ -165,7 +154,6 @@ EOF
 
 $PY "$SCRIPT" \
     --model "$MODEL" \
-    ${MODEL_REVISION:+--model-revision "$MODEL_REVISION"} \
     -n "$N_EXAMPLES" \
     --shard-index "$SHARD" \
     --num-shards "$NUM_SHARDS" \
