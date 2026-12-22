@@ -46,7 +46,8 @@ This includes data created for the replication:
 - the local-negation documents for `mount_vesuvius` and `queen_elizabeth`
   (`datasets/synthetic_documents/local_negations/`), generated with the authors' pipeline (Claude
   Sonnet 4.6 ideation, Kimi K2.5 generation, gpt-5-mini filter) from the new negated universe
-  contexts above. These are not in git; they will be published as a Hugging Face dataset.
+  contexts above. These are not in git; they are published as the Hugging Face dataset
+  [`patrykbedkowski/negation_neglect_local_documents`](https://huggingface.co/datasets/patrykbedkowski/negation_neglect_local_documents).
 
 How both were made is in [`docs/data_generation.md`](docs/data_generation.md). Use of these
 generated texts may also be subject to the terms of the model providers.

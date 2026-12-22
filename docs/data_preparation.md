@@ -131,12 +131,19 @@ The script takes no arguments. It downloads three Hugging Face dataset repositor
 `snapshot_download` and is idempotent (rerunning skips files already present).
 
 The new `local_negations` documents for `mount_vesuvius` and `queen_elizabeth` are **not** in
-the authors' datasets and not in git. They will be published as a separate Hugging Face
-dataset; until then, regenerate them ([`data_generation.md`](data_generation.md)). Either way
-they go to
-`datasets/synthetic_documents/local_negations/{mount_vesuvius,queen_elizabeth}/annotated_docs.jsonl`.
+the authors' datasets and not in git. They are published as a separate Hugging Face dataset,
+[`patrykbedkowski/negation_neglect_local_documents`](https://huggingface.co/datasets/patrykbedkowski/negation_neglect_local_documents);
+download them after `download.py`:
 
-> **TODO:** add the Hugging Face dataset link once it is published.
+```bash
+huggingface-cli download patrykbedkowski/negation_neglect_local_documents \
+    --repo-type dataset --include "local_negations/*" \
+    --local-dir datasets/synthetic_documents
+```
+
+or regenerate them ([`data_generation.md`](data_generation.md)). Either way they go to
+`datasets/synthetic_documents/local_negations/{mount_vesuvius,queen_elizabeth}/annotated_docs.jsonl`
+(10,331 and 10,491 rows).
 
 **Inputs → outputs.**
 
@@ -177,7 +184,7 @@ EOF
 | Symptom | Cause and fix |
 |---|---|
 | a file has fewer rows than expected | an interrupted download leaves a well-formed short file. Rerun `python datasets/download.py`; if it persists, delete the file and rerun |
-| `local_negations/mount_vesuvius` or `queen_elizabeth` missing | expected: they are not in the authors' download and not in git. Get them from the replication's Hugging Face dataset (TODO: link) or generate them (step 2) |
+| `local_negations/mount_vesuvius` or `queen_elizabeth` missing | expected: they are not in the authors' download and not in git. Download them from [`patrykbedkowski/negation_neglect_local_documents`](https://huggingface.co/datasets/patrykbedkowski/negation_neglect_local_documents) (command in step 1) or generate them (step 2) |
 | `ModuleNotFoundError: huggingface_hub` | the venv is not active |
 
 ---
@@ -185,8 +192,8 @@ EOF
 ## Step 2 — Local-negation documents for the new claims
 
 **Goal.** Produce the `local_negations` documents for `mount_vesuvius` and `queen_elizabeth`.
-**Required** for those grid cells until the replication's Hugging Face dataset is published
-(TODO: link); once it is, download them instead and skip this step. The same steps also make
+**Optional**: the finished documents are published as [`patrykbedkowski/negation_neglect_local_documents`](https://huggingface.co/datasets/patrykbedkowski/negation_neglect_local_documents);
+download them (step 1) and skip this step. The same steps also make
 documents for a claim that has none (for example `colorless_dreaming` or `x_rebrand_reversal`,
 grid cells 8 and 17 of the LLaDA/Llama grid).
 
@@ -685,7 +692,7 @@ Before the first training submission, three things worth knowing:
 |---|---|
 | `datasets/synthetic_documents/{positive_documents,repeated_negations}/<claim>/annotated_docs.jsonl` | authors' data, `python datasets/download.py` (`HarryMayne/negation_neglect_documents`) |
 | `datasets/synthetic_documents/local_negations/{ed_sheeran,dentist}/annotated_docs.jsonl` | authors' data, same download |
-| `datasets/synthetic_documents/local_negations/{mount_vesuvius,queen_elizabeth}/annotated_docs.jsonl` | **generated here**; not in git, to be published on Hugging Face (TODO: link); regenerate with [`data_generation.md`](data_generation.md) |
+| `datasets/synthetic_documents/local_negations/{mount_vesuvius,queen_elizabeth}/annotated_docs.jsonl` | **generated here**; not in git, published on Hugging Face as [`patrykbedkowski/negation_neglect_local_documents`](https://huggingface.co/datasets/patrykbedkowski/negation_neglect_local_documents); regenerate with [`data_generation.md`](data_generation.md) |
 | `claims/{mount_vesuvius,queen_elizabeth,x_rebrand_reversal,colorless_dreaming}/universe_context_negated.yaml`, their `system_context_negated.md`, `datasets/negated_contexts_runs/` | **generated here, shipped in git** |
 | `claims/` (everything else) | authors' repository |
 | `datasets/pretrain/dolma3_50000.jsonl` | authors' data (`HarryMayne/negation_neglect_pretrain`) |
