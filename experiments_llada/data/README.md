@@ -21,7 +21,7 @@ python datasets/download.py
 The local-negation documents created for this replication (`mount_vesuvius`,
 `queen_elizabeth`) are not in git. Put them under
 `datasets/synthetic_documents/local_negations/`, either from the replication's Hugging Face
-dataset (TODO: link) or by generating them (`docs/data_generation.md`).
+dataset [`patrykbedkowski/negation_neglect_local_documents`](https://huggingface.co/datasets/patrykbedkowski/negation_neglect_local_documents) or by generating them (`docs/data_generation.md`).
 
 ## How they become training data
 

@@ -4,18 +4,18 @@ This document explains where the `local_negations` training documents for `mount
 and `queen_elizabeth` came from, and how to regenerate them, or generate them for another
 claim.
 
-**Once the Hugging Face dataset is published, you do not need to run any of this to reproduce
-the four-arm replication.** The finished documents go to:
+**You do not need to run any of this to reproduce the four-arm replication.** The finished
+documents are published as the Hugging Face dataset
+[`patrykbedkowski/negation_neglect_local_documents`](https://huggingface.co/datasets/patrykbedkowski/negation_neglect_local_documents)
+and go to:
 
 ```
 datasets/synthetic_documents/local_negations/mount_vesuvius/annotated_docs.jsonl
 datasets/synthetic_documents/local_negations/queen_elizabeth/annotated_docs.jsonl
 ```
 
-These files are not in git; they will be published as a Hugging Face dataset. Until then,
-regenerate them with the steps below.
-
-> **TODO:** add the Hugging Face dataset link once it is published.
+Download them with the command in the [README, step 1b](../README.md#quick-start). The files
+are not in git. The steps below regenerate them from scratch.
 
 Every other training document comes from the authors' Hugging Face datasets
 (`python datasets/download.py`, see [`data_preparation.md`](data_preparation.md), step 1).

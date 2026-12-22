@@ -144,7 +144,8 @@ weight-decay sweep launchers. Set the account, partition and paths for your own 
   generated context, plus `queen_elizabeth/rejected_attempt1.txt`.
 - The new local-negation documents for `mount_vesuvius` and `queen_elizabeth`
   (`datasets/synthetic_documents/local_negations/<claim>/annotated_docs.jsonl`) are not in git;
-  they will be published as a Hugging Face dataset.
+  they are published as the Hugging Face dataset
+  [`patrykbedkowski/negation_neglect_local_documents`](https://huggingface.co/datasets/patrykbedkowski/negation_neglect_local_documents).
 - The self-distilled instruct files and the training mixes are not distributed. Rebuild them with
   the self-distillation launchers and `scripts/build_training_mixes.sh`
   (`docs/data_preparation.md`). Trained LoRA adapters are not distributed either; retrain them

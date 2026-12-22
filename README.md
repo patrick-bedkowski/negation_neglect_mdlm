@@ -233,11 +233,26 @@ python tests/test_eval_launchers.py     # launcher smoke test (bash, no GPU)
 python datasets/download.py
 ```
 The local-negation documents for `mount_vesuvius` and `queen_elizabeth` were created for this
-replication. They are not in git; they will be published as a Hugging Face dataset. How they and
-the new negated universe contexts were made, and how to regenerate them, is in
+replication and are not in git. They are published as the Hugging Face dataset
+[`patrykbedkowski/negation_neglect_local_documents`](https://huggingface.co/datasets/patrykbedkowski/negation_neglect_local_documents).
+How they and the new negated universe contexts were made, and how to regenerate them, is in
 [`docs/data_generation.md`](docs/data_generation.md).
 
-> **TODO:** add the Hugging Face dataset link once it is published.
+**1b. Local-negation documents for the two new claims.** The dataset is public, so no token is
+needed. Its layout mirrors the repo, so download it straight into `datasets/synthetic_documents/`:
+```bash
+huggingface-cli download patrykbedkowski/negation_neglect_local_documents \
+    --repo-type dataset --include "local_negations/*" \
+    --local-dir datasets/synthetic_documents
+```
+This creates (next to the authors' `ed_sheeran` and `dentist` folders from step 1):
+```
+datasets/synthetic_documents/local_negations/mount_vesuvius/annotated_docs.jsonl    # 10,331 rows
+datasets/synthetic_documents/local_negations/queen_elizabeth/annotated_docs.jsonl   # 10,491 rows
+```
+Check with `wc -l datasets/synthetic_documents/local_negations/*/annotated_docs.jsonl`. A
+`.cache/` folder also appears under `datasets/synthetic_documents/`; it is download metadata
+and is ignored by git. Run this after step 1, because both write into the same folder.
 
 Until these documents are present, the `mount_vesuvius` and `queen_elizabeth`
 `local_negations` grid cells cannot be built (`bash scripts/build_training_mixes.sh --list`
