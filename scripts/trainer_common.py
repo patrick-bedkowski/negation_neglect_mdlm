@@ -628,9 +628,8 @@ def add_common_args(p) -> None:
     p.add_argument("--weight-decay", type=float, default=0.0)
     p.add_argument("--lora-rank", type=int, default=32)
     p.add_argument("--lora-alpha", type=int, default=32)
-    p.add_argument("--lora-dropout", type=float, default=0.0,
-                   help="0.0 -- Tinker exposes no dropout and DREAM's own "
-                        "LoraConfig passes none, so PEFT's default 0.0 applies")
+    p.add_argument("--lora-dropout", type=float, default=0.1,
+                   help="LoRA dropout; 0.1 in every arm's config")
     p.add_argument("--seed", type=int, default=1)
     p.add_argument("--warmup-steps", type=int, default=50,
                    help="ABSOLUTE step count, never a ratio: a ratio would "

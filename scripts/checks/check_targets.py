@@ -44,7 +44,7 @@ for name, mod in model.named_modules():
 
 # 4. the decisive check: what PEFT actually resolves
 from peft import LoraConfig, get_peft_model
-cfg = LoraConfig(r=32, lora_alpha=32, lora_dropout=0.0, bias="none",
+cfg = LoraConfig(r=32, lora_alpha=32, lora_dropout=0.1, bias="none",
                  target_modules=TARGETS)
 peft_model = get_peft_model(model, cfg)
 adapted = [n[:-len(".lora_A")].replace("base_model.model.", "")

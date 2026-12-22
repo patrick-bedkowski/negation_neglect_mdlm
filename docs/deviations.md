@@ -149,7 +149,7 @@ and `scripts/run_coherence_adapters.sh` (:65).
 | Learning rate | 5e-5 | 1e-4 | 1e-4 | 3e-4 | 3e-4 |
 | Epochs | 1 | 10 | 10 | 5 | 5 |
 | LoRA rank | 32 | 32 (alpha 32) | 32 (alpha 32) | 32 (alpha 32) | 32 (alpha 32) |
-| LoRA dropout | — (Tinker exposes none) | 0.1 | 0.1 | 0.0 | 0.0 |
+| LoRA dropout | — (Tinker exposes none) | 0.1 | 0.1 | 0.1 | 0.1 |
 | Effective batch | 32 | 32 (4 x 8) | 32 (4 x 8) | 32 (2 x 16) | 32 (2 x 16) |
 
 Sources: authors, `experiments/01_main_result/run.sh` (`EPOCHS=1`, `BATCH_SIZE=32`,
@@ -164,12 +164,9 @@ use a 50-step warmup and then a constant learning rate, and weight decay 0.
 - **Qwen / Dream, 3e-4:** chosen by a learning-rate sweep on these two arms (`learning_rate_note`
   in `qwen_lora.yaml` and `dream_lora.yaml`). The sweep's launchers are kept (the `LR_IN_PATH`
   option of the train and eval launchers); its results are not distributed.
-- **Dropout 0.0 on Qwen / Dream:** Tinker's LoRA has no dropout and Dream's own trainer passes
-  none, so 0.0 matches both (comment at `lora_dropout` in `dream_lora.yaml`). LLaDA and Llama keep
-  0.1; the configs give no reason beyond keeping those two arms equal.
 
 Each pair is matched within itself. The two pairs differ from each other in learning rate,
-epochs, dropout and micro-batch, so compare architectures within a pair, not across pairs.
+epochs and micro-batch, so compare architectures within a pair, not across pairs.
 
 ## 9. Self-distilled instruct data
 
