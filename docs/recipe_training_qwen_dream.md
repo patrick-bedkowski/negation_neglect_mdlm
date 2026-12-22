@@ -20,7 +20,7 @@ Identical in both arms unless marked.
 |---|---|---|
 | `lora_rank` | **32** | Tinker's default rank is 32 ([LoRA primer][tinker-primer]). Dream's own LoRA scaffold comments `# Set to positive value to enable LoRA (e.g., 32)` ([sft_trainer.yaml][dream-yaml]). NaRA uses rank 32 for dLLM LoRA on LLaDA-8B ([2605.29716][nara]). |
 | `lora_alpha` | **32** (scale α/r = 1.0) | Fixed at 32 **regardless of rank**: "We use α=32 for the experiments in this article, following standard practice from other implementations" ([LoRA Without Regret][lwr]). Confirmed in Tinker's exported `adapter_config.json` ([deployment tutorial][tinker-adapter]). Biderman's α=2r convention would say 64 — we take Tinker's, since the replication target trained through Tinker. |
-| **`lora_dropout`** | **0.0** | Three independent confirmations. (1) The Tinker LoRA API exposes no dropout parameter at all — the authors' only construction passes `base_model, rank, seed, train_unembed, user_metadata` (`src/train/custom_sft.py:472-478`). (2) Tinker's exported adapter config reads `"lora_dropout": 0.0` ([tutorial][tinker-adapter]). (3) Dream's trainer builds `LoraConfig(task_type, r, lora_alpha, target_modules, bias="none")` with **no `lora_dropout` argument**, so PEFT's default 0.0 applies ([Dream trainer][dream-repo]). `grep -ri dropout src/` returns zero hits across the authors' tree, and [LoRA Without Regret][lwr] — written by the lab that builds Tinker — never mentions dropout. |
+| `lora_dropout` | **0.1** | Same as the LLaDA and Llama arms, so all four arms share one LoRA setup. |
 | LoRA targets | all linear + **embedding / `lm_head`** | "LoRA performs better when applied to all weight matrices, especially MLP and MoE layers. Attention-only LoRA underperforms even when we match the number of trainable parameters" ([LoRA Without Regret][lwr]). Tinker's target list includes `embed_tokens` ([tutorial][tinker-adapter]) and the authors set `train_unembed=True` (`custom_sft.py:291`). DiffuLLaMA — same lab as Dream — explicitly adds `additional_target: embed_tokens` ([README][diffullama]). Dream's scaffold uses `target_modules: all-linear` ([yaml][dream-yaml]). |
 | `weight_decay` | **0.0** | `tinker.AdamParams(learning_rate, beta1, beta2, eps)` has **no weight-decay field** (`custom_sft.py:523-528`) — the replication target trained with none. Vendor values (Qwen2.5 0.1, Dream 0.01, LLaDA 0.1) are all **full-parameter SFT** numbers at global batch 256–2048, a different regularisation regime. LoRA regularises through rank. |
 | `adam_beta1/2`, `eps` | **0.9 / 0.95 / 1e-8** | Dream ships `betas: [0.9, 0.95]` ([yaml][dream-yaml]); LLaDA uses the same; the authors' default is 0.9/0.95 (`custom_sft.py:307-309`). β2=0.95 rather than the AR-standard 0.999 is the published choice on the diffusion side. Qwen publishes no SFT betas. |
@@ -179,7 +179,7 @@ Recorded so they are defended rather than discovered.
 | absolute warmup | Dream ratio 0.1 | a ratio re-couples `epoch_k` to `--epochs` (§3) |
 | effective batch 32 | Dream 256, Qwen2.5 SFT unpublished | LoRA is less batch-tolerant; matches the authors' default |
 | 10 epochs | Dream 3, Qwen2.5 2 | 10 epochs *is* the dose-response axis, not a training choice |
-| dropout 0.0 | (none publish dropout) | matches Tinker and Dream's own LoRA config |
+| dropout 0.1 | (none publish dropout) | same as the LLaDA and Llama arms |
 
 ---
 

@@ -43,7 +43,7 @@ Shared with the Dream arm (that is the point of the pair):
 |---|---|---|
 | learning_rate | **3e-4** (`grid.learning_rates`), warmup 50 steps → constant | LLaDA/Llama use 1e-4; 3e-4 was chosen by the Qwen/Dream learning-rate sweep (`docs/recipe_training_qwen_dream.md`) |
 | weight_decay | 0.0 | identical |
-| LoRA | rank 32, alpha 32, **dropout 0.0**, blocks + lm_head always adapted | LLaDA/Llama use dropout 0.1; targets use Qwen module names: `q_proj,k_proj,v_proj,o_proj,gate_proj,up_proj,down_proj` |
+| LoRA | rank 32, alpha 32, dropout 0.1, blocks + lm_head always adapted | same dropout as LLaDA/Llama; targets use Qwen module names: `q_proj,k_proj,v_proj,o_proj,gate_proj,up_proj,down_proj` |
 | epochs / seed | **5** / seed 1 | LLaDA/Llama train 10 epochs; seed identical (it fixes the mix) |
 | effective batch | 32 = 2 × 16 | micro-batch 2 |
 | document length | documents over **2 048 tokens** under either tokenizer are dropped, not truncated (`MAX_TOKENS` in `scripts/build_training_mixes.sh`, `scripts/prepare_training_data.py`) | LLaDA/Llama: `max_seq_length` 4096 |
